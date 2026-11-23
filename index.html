@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pratique">
+<meta name="application-name" content="Pratique">
+<meta name="theme-color" content="#f3eee4">
+<meta name="description" content="Short French practice sessions to back up your lessons with Amélie.">
+<title>Pratique – French practice</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <button type="button" class="icon-btn" id="btn-back" hidden aria-label="Back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="brand">
+      <h1 id="app-title">Pratique</h1>
+      <p class="subtitle" id="subtitle">French practice</p>
+    </div>
+    <button type="button" class="icon-btn" id="btn-settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 12.9a7.7 7.7 0 0 0 .05-.9 7.7 7.7 0 0 0-.05-.9l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.6-.9l-.4-2.6h-4l-.4 2.6a7.4 7.4 0 0 0-1.6.9l-2.5-1-2 3.4 2.1 1.6a7.7 7.7 0 0 0-.05.9c0 .3 0 .6.05.9L2.9 14.5l2 3.4 2.5-1a7.4 7.4 0 0 0 1.6.9l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.6-.9l2.5 1 2-3.4-2.1-1.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </button>
+  </header>
+
+  <main id="view-home" class="view" hidden>
+    <p class="date-line" id="home-date"></p>
+    <p class="verb-line" id="home-verb"></p>
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value" id="due-count">0</div>
+        <div class="stat-label">due today</div>
+        <div class="stat-sub" id="new-count">0 new</div>
+      </div>
+      <div class="stat-card streak">
+        <div class="stat-value" id="streak-count">0</div>
+        <div class="stat-label" id="streak-label">day streak</div>
+        <div class="stat-sub" id="skip-note"></div>
+      </div>
+    </div>
+    <p class="mastered-line" id="mastered-line">Mastered: 0</p>
+    <p class="waiting-line" id="waiting-line" hidden></p>
+    <button type="button" class="btn primary big" id="btn-start">Start</button>
+    <div class="home-actions">
+      <button type="button" class="btn secondary" id="btn-verb">Verb of the week</button>
+      <div class="btn-row practice-row">
+        <button type="button" class="btn secondary" id="btn-home-speak">Say it</button>
+        <button type="button" class="btn secondary" id="btn-home-dictation">Listen and type</button>
+      </div>
+      <button type="button" class="btn ghost" id="btn-revise-mastered" hidden>Revise mastered</button>
+      <button type="button" class="btn ghost" id="btn-skip">Skip today</button>
+    </div>
+    <div id="empty-panel" class="empty-panel" hidden>
+      <p>No lessons on this device yet.</p>
+      <button type="button" class="btn secondary" id="btn-load-sample">Load sample week</button>
+      <p class="hint">The sample is example data, for trying the app. You can also paste a week in Settings.</p>
+    </div>
+    <p class="footnote" id="home-note">Progress is saved on this device. Export a backup from Settings.</p>
+  </main>
+
+  <main id="view-verb" class="view" hidden>
+    <p class="kicker" id="verb-kicker">Verb of the week</p>
+    <h2 class="verb-title" id="verb-title"></h2>
+    <p class="verb-english" id="verb-english"></p>
+    <p class="tense-pill" id="verb-tense"></p>
+    <p class="rule" id="verb-rule"></p>
+    <ul class="phrases" id="verb-phrases"></ul>
+    <button type="button" class="btn primary" id="btn-verb-practise">Practise these</button>
+    <div class="btn-row practice-row">
+      <button type="button" class="btn secondary" id="btn-verb-speak">Say these</button>
+      <button type="button" class="btn secondary" id="btn-verb-dictation">Listen and type</button>
+    </div>
+  </main>
+
+  <main id="view-review" class="view" hidden>
+    <div class="progress-line">
+      <span id="review-pos">1 of 1</span>
+      <span class="mode-tag" id="review-mode"></span>
+    </div>
+    <p class="prompt" id="review-prompt"></p>
+    <p class="prompt-note" id="review-note"></p>
+    <p class="gap-sentence" id="gap-display" hidden></p>
+    <div class="dictation-play" id="dictation-wrap" hidden>
+      <button type="button" class="btn secondary" id="btn-play-prompt">Play audio</button>
+    </div>
+    <form id="answer-form" autocomplete="off">
+      <label class="sr-only" for="answer-input">Your answer</label>
+      <input id="answer-input" type="text" lang="fr" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type your answer">
+      <div class="btn-row">
+        <button type="submit" class="btn primary" id="btn-check">Check</button>
+        <button type="button" class="btn secondary" id="btn-reveal">Reveal</button>
+      </div>
+    </form>
+    <div class="speak-actions" id="speak-wrap" hidden>
+      <p class="hint">Say the French out loud, then compare.</p>
+      <button type="button" class="btn primary" id="btn-said-it">I’ve said it</button>
+    </div>
+    <div class="feedback" id="feedback" hidden>
+      <p class="fb-status" id="fb-status"></p>
+      <p class="fb-fr" id="fb-fr"></p>
+      <p class="fb-en" id="fb-en"></p>
+      <button type="button" class="btn audio" id="btn-play-audio">Play audio</button>
+      <div class="btn-row">
+        <button type="button" class="btn good" id="btn-right">Right</button>
+        <button type="button" class="btn bad" id="btn-wrong">Wrong</button>
+      </div>
+      <button type="button" class="linkish" id="btn-override" hidden>I was right</button>
+      <button type="button" class="linkish" id="btn-undo" hidden>Undo</button>
+    </div>
+  </main>
+
+  <main id="view-done" class="view" hidden>
+    <h2 class="done-title" id="done-title">That’s all for now</h2>
+    <p class="done-summary" id="done-summary"></p>
+    <p class="done-streak" id="done-streak"></p>
+    <p class="done-streak" id="done-mastered"></p>
+    <section id="amelie-section" hidden>
+      <h3>Bring to Amélie</h3>
+      <p class="hint">Cards you missed today. Worth a look in your next lesson.</p>
+      <ul class="missed" id="missed-list"></ul>
+    </section>
+    <button type="button" class="btn primary" id="btn-done-home">Back to Home</button>
+  </main>
+
+  <main id="view-settings" class="view" hidden>
+    <h2>Settings</h2>
+
+    <section class="block">
+      <h3>Daily limits</h3>
+      <p class="hint">These are the only two caps. Reviews first; leftover due cards wait until tomorrow.</p>
+      <label class="field">Reviews a day
+        <input type="number" id="set-reviews" min="1" max="80" inputmode="numeric">
+      </label>
+      <label class="field">New cards a day
+        <input type="number" id="set-new" min="0" max="20" inputmode="numeric">
+      </label>
+    </section>
+
+    <section class="block">
+      <h3>Lessons</h3>
+      <button type="button" class="btn secondary" id="btn-check-lessons">Check for new lessons</button>
+      <p class="status" id="lessons-status" hidden></p>
+      <label class="field">Import a week by URL
+        <input type="url" id="import-url" placeholder="https://…">
+      </label>
+      <button type="button" class="btn secondary" id="btn-import-url">Import from URL</button>
+      <label class="field">Or paste weekly JSON
+        <textarea id="import-json" rows="6" placeholder='{"week_id":"2026-W48", …}'></textarea>
+      </label>
+      <button type="button" class="btn secondary" id="btn-import-json">Import pasted JSON</button>
+    </section>
+
+    <section class="block">
+      <h3>Progress backup</h3>
+      <p class="hint">Saved on this device only. Export a copy now and again in case you change phones.</p>
+      <div class="btn-row wrap">
+        <button type="button" class="btn secondary" id="btn-export">Export progress</button>
+        <button type="button" class="btn secondary" id="btn-copy-progress">Copy progress</button>
+        <button type="button" class="btn secondary" id="btn-import-progress">Import progress</button>
+      </div>
+      <button type="button" class="btn ghost" id="btn-undo-import" hidden>Undo last import</button>
+      <input type="file" id="progress-file" accept="application/json,.json" hidden>
+      <label class="field">Or paste a progress file
+        <textarea id="progress-json" rows="4" placeholder="Paste exported progress JSON"></textarea>
+      </label>
+      <button type="button" class="btn secondary" id="btn-import-progress-paste">Import pasted progress</button>
+    </section>
+
+    <p class="footnote">Add Pratique to your Home Screen from the Share menu. Audio uses a recording when one is provided, otherwise the phone’s French voice.</p>
+  </main>
+  <main id="view-recovery" class="view" hidden>
+    <h2>Something went wrong with the saved progress</h2>
+    <p class="hint" id="recovery-msg">The app could not read the data on this device. Settings is still available. You can export a raw copy, undo the last import if there is a backup, or reset and start again.</p>
+    <div class="home-actions">
+      <button type="button" class="btn secondary" id="btn-export-raw">Export raw data</button>
+      <button type="button" class="btn secondary" id="btn-recovery-undo" hidden>Undo last import</button>
+      <button type="button" class="btn bad" id="btn-reset">Reset this device</button>
+    </div>
+  </main>
+</div>
+<div class="sheet" id="confirm-sheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="confirm-text">
+    <p id="confirm-text"></p>
+    <div class="btn-row">
+      <button type="button" class="btn secondary" id="confirm-no">Cancel</button>
+      <button type="button" class="btn primary" id="confirm-yes">Replace</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

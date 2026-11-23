@@ -1,0 +1,173 @@
+{
+  "_comment": "SAMPLE WEEK — example data for trying the app. Clearly labelled so it is not mistaken for a live lesson from Amélie. Load it from Home with “Load sample”, or paste this JSON in Settings. It is not auto-loaded, and it is not listed in content/index.json.",
+  "_sample": true,
+  "week_id": "sample-W48",
+  "verb": {
+    "infinitive": "prendre",
+    "english": "to take",
+    "tenses": [
+      {
+        "tense": "present",
+        "day": 1,
+        "rule_note": "In the present, prendre becomes prends, prend, prenons, prenez, prennent.",
+        "phrases": [
+          {"fr": "Je prends le bus.", "en": "I take the bus.", "audio_url": null},
+          {"fr": "Elle prend un café.", "en": "She is having a coffee.", "audio_url": null},
+          {"fr": "Nous prenons le train.", "en": "We take the train.", "audio_url": null}
+        ]
+      },
+      {
+        "tense": "passe_compose",
+        "day": 2,
+        "rule_note": "The passé composé of prendre uses avoir + pris.",
+        "phrases": [
+          {"fr": "J'ai pris le bus.", "en": "I took the bus.", "audio_url": null},
+          {"fr": "Elle a pris un café.", "en": "She had a coffee.", "audio_url": null},
+          {"fr": "Nous avons pris le train.", "en": "We took the train.", "audio_url": null}
+        ]
+      },
+      {
+        "tense": "imparfait",
+        "day": 3,
+        "rule_note": "The imparfait stem is pren- + ais, ait, ions, iez, aient.",
+        "phrases": [
+          {"fr": "Je prenais le bus.", "en": "I used to take the bus.", "audio_url": null},
+          {"fr": "Il prenait un café.", "en": "He was having a coffee.", "audio_url": null},
+          {"fr": "Nous prenions le train.", "en": "We used to take the train.", "audio_url": null}
+        ]
+      },
+      {
+        "tense": "futur",
+        "day": 4,
+        "rule_note": "The future stem is prendr- + ai, as, a, ons, ez, ont.",
+        "phrases": [
+          {"fr": "Je prendrai le bus.", "en": "I will take the bus.", "audio_url": null},
+          {"fr": "Elle prendra un café.", "en": "She will have a coffee.", "audio_url": null},
+          {"fr": "Nous prendrons le train.", "en": "We will take the train.", "audio_url": null}
+        ]
+      },
+      {
+        "tense": "conditionnel",
+        "day": 5,
+        "rule_note": "The conditional uses the future stem prendr- + ais, ait, ions, iez, aient.",
+        "phrases": [
+          {"fr": "Je prendrais le bus.", "en": "I would take the bus.", "audio_url": null},
+          {"fr": "Elle prendrait un café.", "en": "She would have a coffee.", "audio_url": null},
+          {"fr": "Nous prendrions le train.", "en": "We would take the train.", "audio_url": null}
+        ]
+      }
+    ]
+  },
+  "vocab": [
+    {
+      "id": "sample-001",
+      "fr": "la gare",
+      "en": "the station",
+      "pos": "noun",
+      "gender": "f",
+      "example_fr": "Je vais à la gare.",
+      "example_en": "I'm going to the station.",
+      "lesson_date": "2026-11-23",
+      "audio_url": null
+    },
+    {
+      "id": "sample-002",
+      "fr": "le billet",
+      "en": "the ticket",
+      "pos": "noun",
+      "gender": "m",
+      "example_fr": "J'achète un billet.",
+      "example_en": "I'm buying a ticket.",
+      "lesson_date": "2026-11-23",
+      "audio_url": null
+    },
+    {
+      "id": "sample-003",
+      "fr": "le quai",
+      "en": "the platform",
+      "pos": "noun",
+      "gender": "m",
+      "example_fr": "Le train part du quai trois.",
+      "example_en": "The train leaves from platform three.",
+      "lesson_date": "2026-11-23",
+      "audio_url": null
+    },
+    {
+      "id": "sample-004",
+      "fr": "l'horaire",
+      "en": "the timetable",
+      "pos": "noun",
+      "gender": "m",
+      "example_fr": "Je consulte l'horaire.",
+      "example_en": "I'm checking the timetable.",
+      "lesson_date": "2026-11-24",
+      "audio_url": null
+    },
+    {
+      "id": "sample-005",
+      "fr": "la correspondance",
+      "en": "the connection",
+      "pos": "noun",
+      "gender": "f",
+      "example_fr": "Il y a une correspondance à Lyon.",
+      "example_en": "There's a connection at Lyon.",
+      "lesson_date": "2026-11-24",
+      "audio_url": null
+    },
+    {
+      "id": "sample-006",
+      "fr": "arriver",
+      "en": "to arrive",
+      "pos": "verb",
+      "gender": null,
+      "example_fr": "Le train arrive à midi.",
+      "example_en": "The train arrives at midday.",
+      "lesson_date": "2026-11-25",
+      "audio_url": null
+    },
+    {
+      "id": "sample-007",
+      "fr": "partir",
+      "en": "to leave",
+      "pos": "verb",
+      "gender": null,
+      "example_fr": "On part à huit heures.",
+      "example_en": "We leave at eight o'clock.",
+      "lesson_date": "2026-11-25",
+      "audio_url": null
+    },
+    {
+      "id": "sample-008",
+      "fr": "tôt",
+      "en": "early",
+      "pos": "adverb",
+      "gender": null,
+      "example_fr": "Je me lève tôt.",
+      "example_en": "I get up early.",
+      "lesson_date": "2026-11-26",
+      "audio_url": null
+    },
+    {
+      "id": "sample-009",
+      "fr": "en retard",
+      "en": "late",
+      "pos": "phrase",
+      "gender": null,
+      "example_fr": "Le bus est en retard.",
+      "example_en": "The bus is late.",
+      "lesson_date": "2026-11-26",
+      "audio_url": null
+    },
+    {
+      "id": "sample-010",
+      "fr": "s'il vous plaît",
+      "en": "please",
+      "pos": "phrase",
+      "gender": null,
+      "example_fr": "Un aller-retour, s'il vous plaît.",
+      "example_en": "A return ticket, please.",
+      "lesson_date": "2026-11-27",
+      "audio_url": null
+    }
+  ]
+}

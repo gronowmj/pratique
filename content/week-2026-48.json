@@ -1,0 +1,253 @@
+{
+  "week_id": "2026-W48",
+  "verb": {
+    "infinitive": "faire",
+    "english": "to do, to make",
+    "tenses": [
+      {
+        "tense": "present",
+        "day": 1,
+        "rule_note": "Faire is irregular in the present: je fais, tu fais, il fait, nous faisons, vous faites, ils font.",
+        "phrases": [
+          {
+            "fr": "Je fais revenir les oignons dans le beurre.",
+            "en": "I brown the onions in the butter.",
+            "audio_url": null
+          },
+          {
+            "fr": "Je fais sauter les légumes dans le wok.",
+            "en": "I stir-fry the vegetables in the wok.",
+            "audio_url": null
+          },
+          {
+            "fr": "Le samedi, je fais mon potager.",
+            "en": "On Saturdays, I work on my vegetable garden.",
+            "audio_url": null
+          }
+        ]
+      },
+      {
+        "tense": "passe_compose",
+        "day": 2,
+        "rule_note": "The passé composé of faire uses avoir: j'ai fait, tu as fait, il a fait.",
+        "phrases": [
+          {
+            "fr": "Hier, j'ai fait un risotto au crabe.",
+            "en": "Yesterday, I made a crab risotto.",
+            "audio_url": null
+          },
+          {
+            "fr": "J'ai fait revenir les oignons d'abord.",
+            "en": "I browned the onions first.",
+            "audio_url": null
+          },
+          {
+            "fr": "Nous avons fait une longue séance.",
+            "en": "We did a long session.",
+            "audio_url": null
+          }
+        ]
+      },
+      {
+        "tense": "imparfait",
+        "day": 3,
+        "rule_note": "The imparfait of faire is je faisais. Use it for habits and descriptions in the past.",
+        "phrases": [
+          {
+            "fr": "Quand j'étais petit, je faisais beaucoup de vélo.",
+            "en": "When I was little, I used to cycle a lot.",
+            "audio_url": null
+          },
+          {
+            "fr": "Avant, je faisais souvent des nouilles.",
+            "en": "I used to make noodles often.",
+            "audio_url": null
+          },
+          {
+            "fr": "L'hiver dernier, nous faisions du ski chaque semaine.",
+            "en": "Last winter, we used to ski every week.",
+            "audio_url": null
+          }
+        ]
+      },
+      {
+        "tense": "futur",
+        "day": 4,
+        "rule_note": "The future of faire is irregular: je ferai, tu feras, il fera, nous ferons, vous ferez, ils feront.",
+        "phrases": [
+          {
+            "fr": "Demain, je ferai un risotto pour mon fils.",
+            "en": "Tomorrow, I will make a risotto for my son.",
+            "audio_url": null
+          },
+          {
+            "fr": "Cet hiver, nous ferons du ski à Tignes.",
+            "en": "This winter, we will ski in Tignes.",
+            "audio_url": null
+          },
+          {
+            "fr": "Ce soir, je ferai revenir les oignons d'abord.",
+            "en": "Tonight, I will brown the onions first.",
+            "audio_url": null
+          }
+        ]
+      },
+      {
+        "tense": "conditionnel",
+        "day": 5,
+        "rule_note": "The conditional of faire is je ferais. Use it for hypothetical or polite actions, often with si.",
+        "phrases": [
+          {
+            "fr": "Je ferais un risotto si j'avais du crabe.",
+            "en": "I would make a risotto if I had some crab.",
+            "audio_url": null
+          },
+          {
+            "fr": "Je ferais du ski à Tignes avec plaisir.",
+            "en": "I would gladly ski in Tignes.",
+            "audio_url": null
+          },
+          {
+            "fr": "Nous ferions du ski s'il neigeait.",
+            "en": "We would ski if it was snowing.",
+            "audio_url": null
+          }
+        ]
+      }
+    ]
+  },
+  "vocab": [
+    {
+      "id": "w48-001",
+      "fr": "faire revenir",
+      "en": "to brown or soften in fat",
+      "pos": "verb",
+      "gender": null,
+      "example_fr": "J'aime faire revenir les oignons dans le beurre.",
+      "example_en": "I like to brown the onions in the butter.",
+      "lesson_date": "2026-11-21",
+      "audio_url": null
+    },
+    {
+      "id": "w48-002",
+      "fr": "faire sauter",
+      "en": "to stir-fry, to sauté",
+      "pos": "verb",
+      "gender": null,
+      "example_fr": "J'aime faire sauter les légumes dans le wok.",
+      "example_en": "I like to stir-fry the vegetables in the wok.",
+      "lesson_date": "2026-11-21",
+      "audio_url": null
+    },
+    {
+      "id": "w48-003",
+      "fr": "le risotto",
+      "en": "risotto",
+      "pos": "noun",
+      "gender": "m",
+      "example_fr": "Mon fils aime le risotto au crabe.",
+      "example_en": "My son likes crab risotto.",
+      "lesson_date": "2026-11-21",
+      "audio_url": null
+    },
+    {
+      "id": "w48-004",
+      "fr": "le crabe",
+      "en": "crab",
+      "pos": "noun",
+      "gender": "m",
+      "example_fr": "J'ajoute du crabe à la fin.",
+      "example_en": "I add some crab at the end.",
+      "lesson_date": "2026-11-21",
+      "audio_url": null
+    },
+    {
+      "id": "w48-005",
+      "fr": "je le cuisine",
+      "en": "I cook it",
+      "pos": "phrase",
+      "gender": null,
+      "example_fr": "Le risotto ? Oui, je le cuisine.",
+      "example_en": "The risotto? Yes, I cook it.",
+      "lesson_date": "2026-11-21",
+      "audio_url": null
+    },
+    {
+      "id": "w48-006",
+      "fr": "la poêle",
+      "en": "the frying pan",
+      "pos": "noun",
+      "gender": "f",
+      "example_fr": "Je mets de l'huile d'olive dans la poêle.",
+      "example_en": "I put olive oil in the pan.",
+      "lesson_date": "2026-11-17",
+      "audio_url": null
+    },
+    {
+      "id": "w48-007",
+      "fr": "l'huile d'olive",
+      "en": "olive oil",
+      "pos": "noun",
+      "gender": "f",
+      "example_fr": "J'utilise de l'huile d'olive pour cuisiner.",
+      "example_en": "I use olive oil for cooking.",
+      "lesson_date": "2026-11-17",
+      "audio_url": null
+    },
+    {
+      "id": "w48-008",
+      "fr": "la recette",
+      "en": "the recipe",
+      "pos": "noun",
+      "gender": "f",
+      "example_fr": "Quelle est ta recette préférée ?",
+      "example_en": "What is your favourite recipe?",
+      "lesson_date": "2026-11-17",
+      "audio_url": null
+    },
+    {
+      "id": "w48-012",
+      "fr": "un plat complet",
+      "en": "a complete meal",
+      "pos": "noun",
+      "gender": "m",
+      "example_fr": "Les nouilles avec du brocoli, c'est un plat complet.",
+      "example_en": "Noodles with broccoli is a complete meal.",
+      "lesson_date": "2026-11-17",
+      "audio_url": null
+    },
+    {
+      "id": "w48-014",
+      "fr": "le plat préféré de mon fils",
+      "en": "my son's favourite dish",
+      "pos": "phrase",
+      "gender": null,
+      "example_fr": "C'est le plat préféré de mon fils.",
+      "example_en": "It's my son's favourite dish.",
+      "lesson_date": "2026-11-16",
+      "audio_url": null
+    },
+    {
+      "id": "w48-018",
+      "fr": "mieux",
+      "en": "better",
+      "pos": "adverb",
+      "gender": null,
+      "example_fr": "Je skie mieux qu'elle.",
+      "example_en": "I ski better than her.",
+      "lesson_date": "2026-11-12",
+      "audio_url": null
+    },
+    {
+      "id": "w48-019",
+      "fr": "meilleur",
+      "en": "better",
+      "pos": "adjective",
+      "gender": null,
+      "example_fr": "Ce risotto est meilleur avec du fromage.",
+      "example_en": "This risotto is better with cheese.",
+      "lesson_date": "2026-11-12",
+      "audio_url": null
+    }
+  ]
+}
