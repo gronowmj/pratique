@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=20261124-next">
 </head>
 <body>
 <div id="app">
@@ -96,7 +96,7 @@
     <form id="answer-form" autocomplete="off">
       <label class="sr-only" for="answer-input">Your answer</label>
       <input id="answer-input" type="text" lang="fr" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type your answer">
-      <div class="btn-row">
+      <div class="btn-row" id="answer-actions">
         <button type="submit" class="btn primary" id="btn-check">Check</button>
         <button type="button" class="btn secondary" id="btn-reveal">Reveal</button>
       </div>
@@ -110,10 +110,11 @@
       <p class="fb-fr" id="fb-fr"></p>
       <p class="fb-en" id="fb-en"></p>
       <button type="button" class="btn audio" id="btn-play-audio">Play audio</button>
-      <div class="btn-row">
+      <div class="btn-row" id="mark-actions">
         <button type="button" class="btn good" id="btn-right">Right</button>
         <button type="button" class="btn bad" id="btn-wrong">Wrong</button>
       </div>
+      <button type="button" class="btn primary" id="btn-next" hidden disabled>Next</button>
       <button type="button" class="linkish" id="btn-override" hidden>I was right</button>
       <button type="button" class="linkish" id="btn-undo" hidden>Undo</button>
     </div>
@@ -198,7 +199,7 @@
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="engine.js"></script>
-<script src="app.js"></script>
+<script src="engine.js?v=20261124-next"></script>
+<script src="app.js?v=20261124-next"></script>
 </body>
 </html>

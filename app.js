@@ -16,7 +16,11 @@
   let current = null; // { card, mode, judged, auto }
   let lastView = 'home';
   let recovered = false;
-  let autoAdvanceTimer = null;
+  let continueArmed = false;
+  let continueTimer = null;
+  let pendingPointers = 0;
+  let enterLocked = false;
+  const CONTINUE_ARM_MS = 400;
   const audio = { unlocked: false, voice: null, hasFrenchVoice: null };
 
   /* ---------------- persistence ---------------- */
@@ -493,8 +497,15 @@
       toast('No French voice on this device — type this one instead.');
     }
     current = { card: card, mode: mode, judged: false, auto: null, revealed: false };
-    clearTimeout(autoAdvanceTimer);
+    disarmContinue();
     if ($('btn-undo')) $('btn-undo').hidden = true;
+    if ($('btn-next')) {
+      $('btn-next').hidden = true;
+      $('btn-next').disabled = true;
+    }
+    if ($('answer-actions')) $('answer-actions').hidden = false;
+    if ($('btn-check')) $('btn-check').hidden = false;
+    if ($('btn-reveal')) $('btn-reveal').hidden = false;
     $('review-pos').textContent = (session.index + 1) + ' of ' + session.queue.length;
     const label = (card.type === 'verb-gap' || card.type === 'vocab-gap') ? 'gap' : mode;
     $('review-mode').textContent = modeLabel(label);
@@ -554,7 +565,12 @@
     current.revealed = !!revealed;
     current.auto = auto;
     $('answer-input').disabled = true;
-    $('answer-form').hidden = true;
+    // Keep the form and typed answer visible so Next sits below Check,
+    // rather than jumping up into the same place.
+    $('answer-form').hidden = false;
+    if ($('answer-actions')) $('answer-actions').hidden = true;
+    if ($('btn-check')) $('btn-check').hidden = true;
+    if ($('btn-reveal')) $('btn-reveal').hidden = true;
     $('speak-wrap').hidden = true;
     $('dictation-wrap').hidden = true;
     $('feedback').hidden = false;
@@ -562,16 +578,16 @@
 
     const status = $('fb-status');
     status.className = 'fb-status';
-    const clearMatch = auto && auto.correct && !auto.flag;
-    if (revealed || current.mode === 'speak') {
+    const selfMark = revealed || current.mode === 'speak';
+    if (selfMark) {
       status.textContent = 'Have a look, then mark yourself.';
-    } else if (auto.correct && auto.flag === 'accents') {
+    } else if (auto && auto.correct && auto.flag === 'accents') {
       status.textContent = 'Almost — watch the accents.';
       status.classList.add('almost');
-    } else if (auto.correct && auto.flag === 'apostrophe') {
+    } else if (auto && auto.correct && auto.flag === 'apostrophe') {
       status.textContent = 'Check the apostrophe.';
       status.classList.add('almost');
-    } else if (auto.correct) {
+    } else if (auto && auto.correct) {
       status.textContent = 'Correct.';
       status.classList.add('ok');
     } else {
@@ -581,35 +597,65 @@
     $('fb-fr').textContent = card.fr || card.expected || '';
     $('fb-en').textContent = card.en || '';
     $('btn-override').hidden = !(auto && !auto.correct);
-    if (clearMatch) {
-      $('btn-right').hidden = true;
-      $('btn-wrong').hidden = true;
-      if ($('btn-undo')) $('btn-undo').hidden = false;
-    } else {
-      $('btn-right').hidden = false;
-      $('btn-wrong').hidden = false;
+    // Typed checks use Next (result already known). Look-and-mark cards use Right/Wrong.
+    if ($('btn-next')) {
+      $('btn-next').hidden = selfMark;
+      $('btn-next').disabled = true;
+    }
+    if ($('btn-right')) {
+      $('btn-right').hidden = !selfMark;
+      $('btn-right').disabled = true;
+    }
+    if ($('btn-wrong')) {
+      $('btn-wrong').hidden = !selfMark;
+      $('btn-wrong').disabled = true;
     }
     playCard(card);
-    if (clearMatch) {
-      clearTimeout(autoAdvanceTimer);
-      autoAdvanceTimer = setTimeout(function () { mark(true); }, 1600);
-    }
+    armContinueSoon();
   }
 
-  function cancelAutoAdvance() {
-    clearTimeout(autoAdvanceTimer);
-    autoAdvanceTimer = null;
-    if (!current) return;
-    $('btn-right').hidden = false;
-    $('btn-wrong').hidden = false;
-    if ($('btn-undo')) $('btn-undo').hidden = true;
-    $('fb-status').textContent = 'Have a look, then mark yourself.';
-    $('fb-status').className = 'fb-status';
+  function disarmContinue() {
+    continueArmed = false;
+    clearTimeout(continueTimer);
+    continueTimer = null;
+    if ($('btn-next')) $('btn-next').disabled = true;
+    if ($('btn-right')) $('btn-right').disabled = true;
+    if ($('btn-wrong')) $('btn-wrong').disabled = true;
+    if ($('btn-override')) $('btn-override').disabled = true;
+  }
+
+  function armContinueSoon() {
+    disarmContinue();
+    const started = Date.now();
+    function tryArm() {
+      if (pendingPointers > 0 && Date.now() - started < 800) {
+        continueTimer = setTimeout(tryArm, 50);
+        return;
+      }
+      pendingPointers = 0;
+      continueTimer = setTimeout(function () {
+        continueArmed = true;
+        continueTimer = null;
+        if ($('btn-next') && !$('btn-next').hidden) $('btn-next').disabled = false;
+        if ($('btn-right') && !$('btn-right').hidden) $('btn-right').disabled = false;
+        if ($('btn-wrong') && !$('btn-wrong').hidden) $('btn-wrong').disabled = false;
+        if ($('btn-override') && !$('btn-override').hidden) $('btn-override').disabled = false;
+        // iOS Go may never fire keyup after the first submit; unlock a later Enter/Go.
+        enterLocked = false;
+      }, CONTINUE_ARM_MS);
+    }
+    tryArm();
+  }
+
+  function goNext() {
+    if (!current || !continueArmed) return;
+    if (current.revealed || current.mode === 'speak') return;
+    mark(!!(current.auto && current.auto.correct));
   }
 
   function mark(correct) {
     if (!current) return;
-    clearTimeout(autoAdvanceTimer);
+    disarmContinue();
     unlockAudio();
     if (session && session.practice) {
       P.applyPracticeResult(session, current.card.id, correct);
@@ -765,10 +811,41 @@
     }).catch(function (e) { toast(e.message || 'Could not load the sample.'); });
   });
 
+  document.addEventListener('pointerdown', function () { pendingPointers += 1; }, true);
+  document.addEventListener('pointerup', function () { pendingPointers = Math.max(0, pendingPointers - 1); }, true);
+  document.addEventListener('pointercancel', function () { pendingPointers = Math.max(0, pendingPointers - 1); }, true);
+
   $('answer-form').addEventListener('submit', function (e) {
     e.preventDefault();
+    if (enterLocked) return;
+    if (current && current.judged) {
+      // A second Go/Enter on the still-visible form goes to Next once armed.
+      if (continueArmed && $('btn-next') && !$('btn-next').hidden) {
+        enterLocked = true;
+        goNext();
+      }
+      return;
+    }
+    enterLocked = true;
     unlockAudio();
     judge(false);
+  });
+  document.addEventListener('keyup', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) enterLocked = false;
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.keyCode !== 13) return;
+    if (enterLocked) {
+      e.preventDefault();
+      return;
+    }
+    const fb = $('feedback');
+    const next = $('btn-next');
+    if (fb && !fb.hidden && next && !next.hidden && continueArmed) {
+      e.preventDefault();
+      enterLocked = true;
+      goNext();
+    }
   });
   $('btn-reveal').addEventListener('click', function () {
     unlockAudio();
@@ -786,9 +863,11 @@
     unlockAudio();
     if (current) playCard(current.card);
   });
-  $('btn-right').addEventListener('click', function () { mark(true); });
-  $('btn-wrong').addEventListener('click', function () { mark(false); });
+  if ($('btn-next')) $('btn-next').addEventListener('click', function () { goNext(); });
+  $('btn-right').addEventListener('click', function () { if (continueArmed) mark(true); });
+  $('btn-wrong').addEventListener('click', function () { if (continueArmed) mark(false); });
   $('btn-override').addEventListener('click', function () {
+    if (!continueArmed) return;
     unlockAudio();
     overrideRight();
   });
@@ -1044,7 +1123,6 @@
   });
   if ($('btn-undo')) $('btn-undo').addEventListener('click', function () {
     unlockAudio();
-    cancelAutoAdvance();
   });
 
   document.addEventListener('visibilitychange', function () {
@@ -1081,6 +1159,7 @@
         todayOverride = iso;
       },
       syncToday: syncToday,
+      continueArmed: function () { return continueArmed; },
       reset: function () {
         state = P.emptyState();
         session = null;

@@ -386,6 +386,16 @@ input:focus, textarea:focus {
   padding-top: 8px;
   border-top: 1px solid var(--hairline);
 }
+#btn-next {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+}
+#btn-next[hidden] { display: none; }
+#btn-next:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
 .fb-status {
   margin: 0 0 8px;
   font-weight: 750;
