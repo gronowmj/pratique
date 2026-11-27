@@ -252,6 +252,13 @@ input:focus, textarea:focus {
   letter-spacing: -.02em;
 }
 .verb-english { margin: 4px 0 12px; color: var(--ink-2); font-size: 17px; }
+.verb-empty-note {
+  margin: 8px 0 14px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+#btn-verb-to-archive { width: 100%; margin-bottom: 16px; }
 .tense-pill {
   align-self: flex-start;
   margin: 0 0 14px;
@@ -558,4 +565,119 @@ input:focus, textarea:focus {
 .waiting-line {
   margin: 0 0 14px;
   font-weight: 500;
+}
+
+.section-heading {
+  margin: 8px 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+#verb-today {
+  display: flex;
+  flex-direction: column;
+}
+#verb-actions { margin-top: 8px; margin-bottom: 12px; }
+#verb-earlier { margin-top: 20px; }
+#verb-actions .btn.primary { width: 100%; }
+.archive-intro {
+  margin: 0 0 18px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.archive-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.archive-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  text-align: left;
+}
+.archive-item .meta {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+.day-section {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin: 0 0 10px;
+  padding: 0 14px 4px;
+}
+.day-section[open] { padding-bottom: 12px; }
+.day-section > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.day-section > summary::-webkit-details-marker { display: none; }
+.day-section > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform .15s ease;
+}
+.day-section[open] > summary::after { transform: rotate(-135deg); }
+.day-section .rule { margin-top: 4px; }
+.day-section .phrases { margin-bottom: 8px; }
+.day-section .phrases li {
+  background: var(--bg);
+  box-shadow: none;
+}
+.conjugation {
+  margin: 0 0 16px;
+  overflow: auto;
+}
+.conjugation table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.conjugation th {
+  text-align: left;
+  font-weight: 650;
+  color: var(--muted);
+  padding: 4px 12px 4px 0;
+  white-space: nowrap;
+  width: 30%;
+}
+.conjugation td {
+  font-family: var(--serif);
+  padding: 4px 0;
+}
+.conjugation p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink-2);
 }

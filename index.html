@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="app.css?v=20261124-next">
+<link rel="stylesheet" href="app.css?v=20261127-r6">
 </head>
 <body>
 <div id="app">
@@ -53,6 +53,7 @@
     <button type="button" class="btn primary big" id="btn-start">Start</button>
     <div class="home-actions">
       <button type="button" class="btn secondary" id="btn-verb">Verb of the week</button>
+      <button type="button" class="btn secondary" id="btn-archive">Verb archive</button>
       <div class="btn-row practice-row">
         <button type="button" class="btn secondary" id="btn-home-speak">Say it</button>
         <button type="button" class="btn secondary" id="btn-home-dictation">Listen and type</button>
@@ -72,14 +73,41 @@
     <p class="kicker" id="verb-kicker">Verb of the week</p>
     <h2 class="verb-title" id="verb-title"></h2>
     <p class="verb-english" id="verb-english"></p>
-    <p class="tense-pill" id="verb-tense"></p>
-    <p class="rule" id="verb-rule"></p>
-    <ul class="phrases" id="verb-phrases"></ul>
-    <button type="button" class="btn primary" id="btn-verb-practise">Practise these</button>
-    <div class="btn-row practice-row">
-      <button type="button" class="btn secondary" id="btn-verb-speak">Say these</button>
-      <button type="button" class="btn secondary" id="btn-verb-dictation">Listen and type</button>
+    <p class="verb-empty-note" id="verb-empty-note" hidden></p>
+    <button type="button" class="btn secondary" id="btn-verb-to-archive" hidden>Open the Verb archive</button>
+    <div id="verb-today">
+      <p class="tense-pill" id="verb-tense"></p>
+      <p class="rule" id="verb-rule"></p>
+      <div class="conjugation" id="verb-conjugation" hidden></div>
+      <ul class="phrases" id="verb-phrases"></ul>
     </div>
+    <div id="verb-actions">
+      <button type="button" class="btn primary" id="btn-verb-practise">Practise these</button>
+      <div class="btn-row practice-row">
+        <button type="button" class="btn secondary" id="btn-verb-speak">Say these</button>
+        <button type="button" class="btn secondary" id="btn-verb-dictation">Listen and type</button>
+      </div>
+    </div>
+    <section id="verb-earlier" hidden>
+      <h3 class="section-heading" id="verb-earlier-heading">Earlier this week</h3>
+      <div id="verb-earlier-list"></div>
+    </section>
+  </main>
+
+  <main id="view-archive" class="view" hidden>
+    <p class="kicker">Verb archive</p>
+    <h2 class="verb-title">Weekly verbs</h2>
+    <p class="archive-intro">Every week’s verb and examples, split by tense. This week only shows the days you have reached so far.</p>
+    <ul class="archive-list" id="archive-list"></ul>
+    <p class="hint" id="archive-empty" hidden>No weeks on this device yet.</p>
+  </main>
+
+  <main id="view-archive-week" class="view" hidden>
+    <p class="kicker" id="archive-week-kicker">Verb archive</p>
+    <h2 class="verb-title" id="archive-week-title"></h2>
+    <p class="verb-english" id="archive-week-english"></p>
+    <div id="archive-week-days"></div>
+    <p class="hint" id="archive-week-empty" hidden>Couldn't load this week.</p>
   </main>
 
   <main id="view-review" class="view" hidden>
@@ -199,7 +227,7 @@
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="engine.js?v=20261124-next"></script>
-<script src="app.js?v=20261124-next"></script>
+<script src="engine.js?v=20261127-r6"></script>
+<script src="app.js?v=20261127-r6"></script>
 </body>
 </html>

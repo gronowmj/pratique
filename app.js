@@ -275,18 +275,91 @@
     return res.json();
   }
 
+  const CATALOG_KEY = 'pratique.catalog.v1';
+  let catalog = { weeks: [] };
+
+  function loadCatalog() {
+    try {
+      const raw = localStorage.getItem(CATALOG_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') catalog = parsed;
+      }
+    } catch (e) { /* ignore */ }
+    enrichCatalog();
+  }
+
+  function enrichCatalog() {
+    const byId = {};
+    ((catalog && catalog.weeks) || []).forEach(function (entry) {
+      if (!entry) return;
+      const id = entry.week_id || entry.weekId;
+      if (!id) return;
+      byId[id] = Object.assign({}, byId[id] || {}, entry, { week_id: id });
+    });
+    Object.keys((state.content && state.content.weeks) || {}).forEach(function (id) {
+      const w = state.content.weeks[id];
+      if (!w || w._sample || /^sample/i.test(id)) return;
+      byId[id] = Object.assign({}, byId[id] || { week_id: id }, {
+        week_id: id,
+        infinitive: (w.verb && w.verb.infinitive) || (byId[id] && byId[id].infinitive) || ''
+      });
+    });
+    catalog = {
+      weeks: Object.keys(byId).sort().reverse().map(function (id) { return byId[id]; })
+    };
+  }
+
+  function saveCatalog() {
+    enrichCatalog();
+    try { localStorage.setItem(CATALOG_KEY, JSON.stringify(catalog)); } catch (e) { /* ignore */ }
+  }
+
+  function rememberCatalog(index) {
+    catalog = {
+      weeks: ((index && index.weeks) || []).map(function (entry) {
+        return {
+          week_id: entry.week_id || entry.weekId,
+          file: entry.file,
+          infinitive: entry.infinitive || ''
+        };
+      }).filter(function (w) { return w.week_id; })
+    };
+    saveCatalog();
+  }
+
   async function checkForNewLessons() {
     const index = await fetchJson('content/index.json');
+    rememberCatalog(index);
     const fresh = P.weeksNotYetImported(state, index);
     const imported = [];
+    const failed = [];
     for (let i = 0; i < fresh.length; i++) {
       const entry = fresh[i];
-      const week = await fetchJson('content/' + entry.file);
-      P.mergeWeek(state, week);
-      imported.push(week.week_id || entry.week_id);
+      try {
+        const week = await fetchJson('content/' + entry.file);
+        const inspected = P.inspectWeek(week);
+        if (!inspected.ok) throw new Error(inspected.error || 'Invalid week');
+        P.mergeWeek(state, week);
+        imported.push((inspected.week && inspected.week.week_id) || week.week_id || entry.week_id);
+      } catch (e) {
+        console.error('Could not load week ' + (entry.week_id || entry.file) + ':', e);
+        failed.push(entry);
+      }
     }
     if (imported.length) save();
-    return { imported: imported, listed: (index.weeks || []).length };
+    saveCatalog();
+    if (failed.length) {
+      const names = failed.map(function (e) {
+        const label = P.weekNumberLabel(e.week_id || e.file || '');
+        return label.replace(/^Week /i, 'week ');
+      });
+      const msg = failed.length === 1
+        ? "Couldn't load " + names[0]
+        : "Couldn't load " + failed.length + ' weeks (' + names.join(', ') + ')';
+      toast(msg);
+    }
+    return { imported: imported, listed: (index.weeks || []).length, failed: failed };
   }
 
   async function loadSample() {
@@ -303,9 +376,56 @@
 
   /* ---------------- views ---------------- */
 
-  const VIEWS = ['home', 'verb', 'review', 'done', 'settings', 'recovery'];
+  const VIEWS = ['home', 'verb', 'archive', 'archive-week', 'review', 'done', 'settings', 'recovery'];
 
-  function show(name) {
+  const HISTORY_VIEWS = {
+    verb: true,
+    archive: true,
+    'archive-week': true,
+    settings: true,
+    review: true,
+    done: true
+  };
+  let archiveWeekId = null;
+
+  function historyStateFor(name) {
+    return { view: name || 'home', weekId: name === 'archive-week' ? (archiveWeekId || null) : null };
+  }
+
+  function pathFor(name, weekId) {
+    const hash = (function () {
+      if (name === 'verb') return '#verb';
+      if (name === 'archive') return '#archive';
+      if (name === 'archive-week') {
+        const id = weekId || archiveWeekId;
+        return id ? '#archive/' + encodeURIComponent(id) : '#archive';
+      }
+      if (name === 'settings') return '#settings';
+      if (name === 'review') return '#review';
+      if (name === 'done') return '#done';
+      return '';
+    })();
+    return location.pathname + location.search + hash;
+  }
+
+  function parseRoute() {
+    if (history.state && history.state.view) return history.state;
+    const raw = String(location.hash || '').replace(/^#\/?/, '');
+    if (!raw) return { view: 'home', weekId: null };
+    if (raw === 'verb' || raw === 'archive' || raw === 'settings' || raw === 'review' || raw === 'done') {
+      return { view: raw, weekId: null };
+    }
+    const m = /^archive\/(.+)$/.exec(raw);
+    if (m) {
+      try { return { view: 'archive-week', weekId: decodeURIComponent(m[1]) }; }
+      catch (e) { return { view: 'archive', weekId: null }; }
+    }
+    return { view: 'home', weekId: null };
+  }
+
+  function show(name, opts) {
+    opts = opts || {};
+    const prev = view;
     view = name;
     VIEWS.forEach(function (v) {
       const el = $('view-' + v);
@@ -316,22 +436,96 @@
     if (name === 'recovery') $('btn-settings').hidden = false;
     $('subtitle').textContent = 'French practice';
     window.scrollTo(0, 0);
+    if (opts.fromPop) return;
+    try {
+      const rec = historyStateFor(name);
+      const url = pathFor(name, rec.weekId);
+      if (name === 'home') {
+        history.replaceState(rec, '', url);
+      } else if (HISTORY_VIEWS[name]) {
+        const replace = !!(opts.replace || name === 'done' || prev === name);
+        if (replace) history.replaceState(rec, '', url);
+        else history.pushState(rec, '', url);
+      }
+    } catch (e) { /* ignore */ }
   }
 
-  function goHome() {
+  function goHome(opts) {
+    opts = opts || {};
     renderHome();
-    show('home');
+    show('home', { fromPop: true });
+    if (!opts.fromPop) {
+      try { history.replaceState({ view: 'home', weekId: null }, '', pathFor('home')); } catch (e) { /* ignore */ }
+    }
   }
+
+  function leaveReviewIfNeeded() {
+    if (view === 'review' && session && !session.practice) {
+      state.session = session;
+      save();
+    }
+  }
+
+  function resumeReviewSession() {
+    if (session && !session.finished && session.queue && session.queue.length) return true;
+    if (state.session && !state.session.finished && state.session.today === today && state.session.queue && state.session.queue.length) {
+      session = state.session;
+      return true;
+    }
+    return false;
+  }
+
+  function applyHistoryState(rec) {
+    leaveReviewIfNeeded();
+    const name = (rec && rec.view) || 'home';
+    if (name === 'archive-week') {
+      archiveWeekId = rec.weekId || archiveWeekId;
+      renderArchiveWeek(archiveWeekId);
+      show('archive-week', { fromPop: true });
+    } else if (name === 'archive') {
+      renderArchive();
+      show('archive', { fromPop: true });
+    } else if (name === 'verb') {
+      renderVerb();
+      show('verb', { fromPop: true });
+    } else if (name === 'settings') {
+      renderSettings();
+      show('settings', { fromPop: true });
+    } else if (name === 'review') {
+      if (resumeReviewSession()) {
+        showCard();
+        show('review', { fromPop: true });
+      } else {
+        goHome({ fromPop: true });
+      }
+    } else if (name === 'done') {
+      if (session) {
+        renderDone();
+        show('done', { fromPop: true });
+      } else {
+        goHome({ fromPop: true });
+      }
+    } else {
+      goHome({ fromPop: true });
+    }
+  }
+
+  window.addEventListener('popstate', function (e) {
+    applyHistoryState(e.state || parseRoute());
+  });
 
   function renderHome() {
     syncToday();
     P.autoCompleteIfClear(state, today);
     $('home-date').textContent = formatDate(today);
     const verb = P.verbOfTheWeek(state, today);
-    if (verb) {
+    const hasThisWeek = P.currentWeekHasVerb(state, today);
+    if (hasThisWeek && verb) {
       $('home-verb').innerHTML = 'This week: <em>' + escapeHtml(verb.infinitive) + '</em> · ' + escapeHtml(verb.tenseLabel);
+    } else if (cardCount() || verb) {
+      $('home-verb').textContent = 'No new verb this week yet. You can revise earlier weeks in the Verb archive.';
     } else {
-      $('home-verb').textContent = cardCount() ? 'No verb of the week for this date.' : 'Lessons will appear here once they are imported.';
+      $('home-verb').textContent = 'Lessons will appear here once they are imported.';
     }
     const due = P.dueCount(state, today);
     const caps = P.remainingCaps(state, today);
@@ -364,7 +558,12 @@
     $('btn-start').textContent = (state.session && !state.session.finished && state.session.today === today)
       ? 'Continue'
       : (availableDue + availableNew === 0 && !empty ? 'You’re up to date' : 'Start');
-    $('btn-verb').disabled = !verb;
+    const archiveWeeks = P.listArchiveWeeks(state, today, catalog);
+    $('btn-verb').disabled = !verb && archiveWeeks.length === 0;
+    if ($('btn-archive')) {
+      $('btn-archive').disabled = archiveWeeks.length === 0 && !verb;
+      $('btn-archive').hidden = false;
+    }
     const practiceHome = P.listPracticeItems(state, today, { scope: 'home' });
     if ($('btn-home-speak')) $('btn-home-speak').disabled = empty || practiceHome.length === 0;
     if ($('btn-home-dictation')) $('btn-home-dictation').disabled = empty || practiceHome.length === 0;
@@ -400,33 +599,34 @@
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6.5v11l10-5.5L8 6.5z" fill="currentColor"/></svg>';
   }
 
-  function renderVerb() {
-    const verb = P.verbOfTheWeek(state, today);
-    if (!verb) { toast('No verb of the week to show.'); goHome(); return; }
-    $('verb-kicker').textContent = verb.isCurrentWeek ? 'Verb of the week' : 'Verb from ' + verb.week_id;
-    $('verb-title').textContent = verb.infinitive;
-    $('verb-english').textContent = verb.english;
-    $('verb-tense').textContent = verb.tenseLabel;
-    $('verb-rule').textContent = verb.rule || '';
-    const ul = $('verb-phrases');
+  function playPhraseAudio(p) {
+    unlockAudio();
+    if (p && p.audio_url) {
+      new Audio(p.audio_url).play().catch(function () { playText(p.fr); });
+    } else if (p && p.fr) playText(p.fr);
+  }
+
+  function fillPhraseList(ul, phrases, tenseNote) {
     ul.innerHTML = '';
-    (verb.phrases || []).forEach(function (p, i) {
+    (phrases || []).forEach(function (p, i) {
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'play-mini';
       btn.setAttribute('aria-label', 'Play phrase ' + (i + 1));
       btn.innerHTML = playIcon();
-      btn.addEventListener('click', function () {
-        unlockAudio();
-        if (p.audio_url) {
-          new Audio(p.audio_url).play().catch(function () { playText(p.fr); });
-        } else playText(p.fr);
-      });
+      btn.addEventListener('click', function () { playPhraseAudio(p); });
       const text = document.createElement('div');
-      text.innerHTML = '<p class="fr"></p><p class="en"></p>';
-      text.querySelector('.fr').textContent = p.fr;
-      text.querySelector('.en').textContent = p.en + (p.tense && verb.tense === 'mixed' ? ' · ' + P.tenseLabel(p.tense) : '');
+      const fr = document.createElement('p');
+      fr.className = 'fr';
+      fr.lang = 'fr';
+      fr.textContent = p.fr || '';
+      const en = document.createElement('p');
+      en.className = 'en';
+      const note = tenseNote && p.tense ? ' · ' + P.tenseLabel(p.tense) : '';
+      en.textContent = (p.en || '') + note;
+      text.appendChild(fr);
+      text.appendChild(en);
       const row = document.createElement('div');
       row.className = 'row';
       row.appendChild(text);
@@ -434,9 +634,214 @@
       li.appendChild(row);
       ul.appendChild(li);
     });
+  }
+
+  function fillConjugation(el, conjugation) {
+    if (!el) return;
+    el.innerHTML = '';
+    if (!conjugation) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    if (typeof conjugation === 'string') {
+      const p = document.createElement('p');
+      p.textContent = conjugation;
+      el.appendChild(p);
+      return;
+    }
+    const table = document.createElement('table');
+    (conjugation || []).forEach(function (row) {
+      const tr = document.createElement('tr');
+      const th = document.createElement('th');
+      th.scope = 'row';
+      th.textContent = row.pronoun || '';
+      const td = document.createElement('td');
+      td.lang = 'fr';
+      td.textContent = row.form || '';
+      tr.appendChild(th);
+      tr.appendChild(td);
+      table.appendChild(tr);
+    });
+    el.appendChild(table);
+  }
+
+  function makeDaySection(day, opts) {
+    opts = opts || {};
+    const details = document.createElement('details');
+    details.className = 'day-section';
+    details.open = !!opts.open;
+    details.dataset.tense = day.tense || '';
+    details.dataset.day = String(day.day);
+    const summary = document.createElement('summary');
+    summary.textContent = opts.heading || day.heading;
+    details.appendChild(summary);
+    if (day.rule) {
+      const rule = document.createElement('p');
+      rule.className = 'rule';
+      rule.textContent = day.rule;
+      details.appendChild(rule);
+    }
+    if (day.conjugation) {
+      const conj = document.createElement('div');
+      conj.className = 'conjugation';
+      fillConjugation(conj, day.conjugation);
+      details.appendChild(conj);
+    }
+    const ul = document.createElement('ul');
+    ul.className = 'phrases';
+    fillPhraseList(ul, day.phrases);
+    details.appendChild(ul);
+    return details;
+  }
+
+  function currentWeekObject() {
+    const id = P.mostRecentWeekId(state, today);
+    return (id && state.content.weeks && state.content.weeks[id]) || null;
+  }
+
+  function setVerbEmptyNote(show, text) {
+    if ($('verb-empty-note')) {
+      $('verb-empty-note').hidden = !show;
+      $('verb-empty-note').textContent = show ? (text || '') : '';
+    }
+    if ($('btn-verb-to-archive')) $('btn-verb-to-archive').hidden = !show;
+  }
+
+  function renderVerb() {
+    const verb = P.verbOfTheWeek(state, today);
+    const hasThisWeek = P.currentWeekHasVerb(state, today);
+    if (!hasThisWeek) {
+      $('verb-kicker').textContent = 'Verb of the week';
+      $('verb-title').textContent = 'No new verb this week yet';
+      $('verb-english').textContent = '';
+      setVerbEmptyNote(true, 'You can revise earlier weeks in the Verb archive.');
+      if ($('verb-today')) $('verb-today').hidden = true;
+      if ($('verb-actions')) $('verb-actions').hidden = true;
+      if ($('verb-earlier')) $('verb-earlier').hidden = true;
+      if ($('verb-earlier-list')) $('verb-earlier-list').innerHTML = '';
+      return;
+    }
+    if (!verb) { toast('No verb of the week to show.'); goHome(); return; }
+    setVerbEmptyNote(false);
+    if ($('verb-today')) $('verb-today').hidden = false;
+    if ($('verb-actions')) $('verb-actions').hidden = false;
+    const week = (state.content.weeks && state.content.weeks[verb.week_id]) || currentWeekObject();
+    const dow = P.weekdayMon1(today);
+    const isWeekend = dow >= 6;
+    const days = week ? P.visibleTensesForWeek(week, today) : [];
+    const todayDay = days.find(function (d) { return d.isToday; });
+    $('verb-kicker').textContent = 'Verb of the week';
+    $('verb-title').textContent = verb.infinitive;
+    $('verb-english').textContent = verb.english || '';
+
+    const pill = $('verb-tense');
+    const ruleEl = $('verb-rule');
+    const ul = $('verb-phrases');
+    if (isWeekend && verb.isCurrentWeek) {
+      pill.textContent = 'This week’s tenses';
+      ruleEl.textContent = 'All five days are here for weekend revision.';
+      fillConjugation($('verb-conjugation'), null);
+      fillPhraseList(ul, []);
+      ul.hidden = true;
+    } else {
+      pill.textContent = verb.tenseLabel;
+      ruleEl.textContent = verb.rule || '';
+      fillConjugation($('verb-conjugation'), todayDay && todayDay.conjugation);
+      fillPhraseList(ul, verb.phrases || [], verb.tense === 'mixed');
+      ul.hidden = (verb.phrases || []).length === 0;
+    }
+
+    const earlier = $('verb-earlier');
+    const list = $('verb-earlier-list');
+    list.innerHTML = '';
+    const historyDays = isWeekend && verb.isCurrentWeek
+      ? days
+      : days.filter(function (d) { return !d.isToday; });
+    if (historyDays.length) {
+      earlier.hidden = false;
+      $('verb-earlier-heading').textContent = (isWeekend && verb.isCurrentWeek)
+        ? 'This week’s tenses'
+        : 'Earlier this week';
+      historyDays.forEach(function (d) {
+        list.appendChild(makeDaySection(d, { open: isWeekend && verb.isCurrentWeek, heading: d.heading }));
+      });
+    } else {
+      earlier.hidden = true;
+    }
+
     const verbItems = P.listPracticeItems(state, today, { scope: 'verb' });
     if ($('btn-verb-speak')) $('btn-verb-speak').disabled = verbItems.length === 0;
     if ($('btn-verb-dictation')) $('btn-verb-dictation').disabled = verbItems.length === 0;
+    const actions = $('verb-actions');
+    if (actions && earlier) {
+      if (isWeekend && verb.isCurrentWeek && !earlier.hidden) {
+        earlier.parentNode.insertBefore(actions, earlier.nextSibling);
+      } else {
+        earlier.parentNode.insertBefore(actions, earlier);
+      }
+    }
+  }
+
+
+  function renderArchive() {
+    enrichCatalog();
+    const weeks = P.listArchiveWeeks(state, today, catalog);
+    const ul = $('archive-list');
+    ul.innerHTML = '';
+    weeks.forEach(function (w) {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'archive-item';
+      btn.dataset.weekId = w.week_id;
+      const label = document.createElement('span');
+      label.textContent = w.label;
+      btn.appendChild(label);
+      if (!w.hasContent) {
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+        meta.textContent = "Couldn't load";
+        btn.appendChild(meta);
+      } else if (w.isCurrent) {
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+        meta.textContent = 'This week';
+        btn.appendChild(meta);
+      }
+      btn.addEventListener('click', function () {
+        unlockAudio();
+        archiveWeekId = w.week_id;
+        renderArchiveWeek(w.week_id);
+        show('archive-week');
+      });
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+    if ($('archive-empty')) $('archive-empty').hidden = weeks.length > 0;
+  }
+
+  function renderArchiveWeek(weekId) {
+    enrichCatalog();
+    const id = weekId || archiveWeekId;
+    archiveWeekId = id;
+    const week = state.content.weeks && state.content.weeks[id];
+    const listed = P.listArchiveWeeks(state, today, catalog).find(function (w) { return w.week_id === id; });
+    $('archive-week-kicker').textContent = listed ? listed.label : P.weekNumberLabel(id);
+    $('archive-week-title').textContent = (week && week.verb && week.verb.infinitive)
+      || (listed && listed.infinitive)
+      || P.weekNumberLabel(id);
+    $('archive-week-english').textContent = (week && week.verb && week.verb.english) || '';
+    const mount = $('archive-week-days');
+    mount.innerHTML = '';
+    const days = week ? P.visibleTensesForWeek(week, today) : [];
+    days.forEach(function (d) {
+      mount.appendChild(makeDaySection(d, { open: true, heading: d.archiveHeading }));
+    });
+    if ($('archive-week-empty')) {
+      $('archive-week-empty').textContent = "Couldn't load this week.";
+      $('archive-week-empty').hidden = days.length > 0;
+    }
   }
 
   function startPractice(kind, scope) {
@@ -772,6 +1177,9 @@
       state.session = session;
       save();
     }
+    if (HISTORY_VIEWS[view]) {
+      try { history.back(); return; } catch (e) { /* fall through */ }
+    }
     goHome();
   });
   $('btn-settings').addEventListener('click', function () {
@@ -785,6 +1193,16 @@
     unlockAudio();
     renderVerb();
     show('verb');
+  });
+  if ($('btn-archive')) $('btn-archive').addEventListener('click', function () {
+    unlockAudio();
+    renderArchive();
+    show('archive');
+  });
+  if ($('btn-verb-to-archive')) $('btn-verb-to-archive').addEventListener('click', function () {
+    unlockAudio();
+    renderArchive();
+    show('archive');
   });
   $('btn-verb-practise').addEventListener('click', startOrContinue);
   if ($('btn-home-speak')) $('btn-home-speak').addEventListener('click', function () { startPractice('speak', 'home'); });
@@ -1135,6 +1553,7 @@
 
   state = loadState();
   today = liveToday();
+  loadCatalog();
 
   function boot() {
     window.__pratique = {
@@ -1145,7 +1564,15 @@
       show: show,
       renderHome: renderHome,
       renderVerb: renderVerb,
+      renderArchive: renderArchive,
+      renderArchiveWeek: renderArchiveWeek,
       renderSettings: renderSettings,
+      catalog: function () { return catalog; },
+      setCatalog: function (next) {
+        if (!TEST) return;
+        catalog = next && typeof next === 'object' ? next : { weeks: [] };
+        saveCatalog();
+      },
       start: startOrContinue,
       loadSample: loadSample,
       checkForNewLessons: checkForNewLessons,
@@ -1173,8 +1600,14 @@
         return;
       }
       renderHome();
-      show('home');
       updateUndoImportButton();
+      const rec = parseRoute();
+      if (rec && rec.view && rec.view !== 'home') {
+        applyHistoryState(rec);
+      } else {
+        show('home', { fromPop: true });
+        try { history.replaceState({ view: 'home', weekId: null }, '', pathFor('home')); } catch (e) { /* ignore */ }
+      }
     } catch (e) {
       showRecovery(e);
     }

@@ -197,6 +197,48 @@
     return `${tmp.getFullYear()}-W${pad2(week)}`;
   }
 
+  function isoWeeksInYear(year) {
+    const y = Number(year);
+    if (!Number.isFinite(y)) return 52;
+    const id = isoWeekId(y + '-12-28');
+    const m = /W(\d+)/.exec(id);
+    return m ? Number(m[1]) : 52;
+  }
+
+  // 2027-W1 -> 2027-W01. Returns null if the value is not an ISO week id.
+  function normaliseWeekId(raw) {
+    const m = String(raw || '').trim().match(/^(\d{4})-[Ww](\d{1,2})$/);
+    if (!m) return null;
+    const year = Number(m[1]);
+    const week = Number(m[2]);
+    if (week < 1 || week > 53) return null;
+    if (week === 53 && isoWeeksInYear(year) !== 53) return null;
+    return m[1] + '-W' + pad2(week);
+  }
+
+  function compareWeekIds(a, b) {
+    const na = normaliseWeekId(a);
+    const nb = normaliseWeekId(b);
+    const sa = na || String(a || '');
+    const sb = nb || String(b || '');
+    if (sa < sb) return -1;
+    if (sa > sb) return 1;
+    return 0;
+  }
+
+  function isFutureWeekId(weekId, today) {
+    if (!today || !normaliseWeekId(weekId)) return false;
+    return compareWeekIds(weekId, isoWeekId(today)) > 0;
+  }
+
+  function currentWeekHasVerb(state, today) {
+    if (!state || !today) return false;
+    const id = isoWeekId(today);
+    const weeks = (state.content && state.content.weeks) || {};
+    const w = weeks[id] || weeks[normaliseWeekId(id) || id];
+    return !!(w && w.verb && w.verb.infinitive);
+  }
+
   function tenseForWeekday(day) {
     return WEEKDAY_TENSE[day] || 'mixed';
   }
@@ -213,6 +255,87 @@
 
   function tenseLabel(key) {
     return TENSE_LABELS[key] || key || '';
+  }
+
+  const TENSE_TITLES = {
+    present: 'Présent',
+    passe_compose: 'Passé composé',
+    imparfait: 'Imparfait',
+    futur: 'Futur',
+    conditionnel: 'Conditionnel',
+    mixed: 'Mixed'
+  };
+
+  const WEEKDAY_SHORT = {
+    1: 'Mon',
+    2: 'Tue',
+    3: 'Wed',
+    4: 'Thu',
+    5: 'Fri'
+  };
+
+  function tenseTitle(key) {
+    return TENSE_TITLES[key] || tenseLabel(key) || '';
+  }
+
+  function weekdayShort(day) {
+    return WEEKDAY_SHORT[day] || '';
+  }
+
+  function weekNumberLabel(weekId) {
+    const m = /W(\d+)/i.exec(String(weekId || ''));
+    return m ? ('Week ' + Number(m[1])) : (weekId || 'Week');
+  }
+
+  function archiveWeekLabel(weekId, infinitive) {
+    const base = weekNumberLabel(weekId);
+    const verb = String(infinitive || '').trim();
+    return verb ? (base + ' — ' + verb) : base;
+  }
+
+  // How far into a week’s Mon–Fri tenses the learner may see.
+  // Past weeks: all five. Future weeks: none. Current week: today’s
+  // weekday (1–5), or all five at the weekend.
+  function reachedVerbDay(today, weekId) {
+    if (!today) return 0;
+    const current = isoWeekId(today);
+    const id = normaliseWeekId(weekId) || weekId || current;
+    const cmp = compareWeekIds(id, current);
+    if (cmp < 0) return 5;
+    if (cmp > 0) return 0;
+    const dow = weekdayMon1(today);
+    return dow >= 6 ? 5 : dow;
+  }
+
+  function normalizeConjugation(raw) {
+    if (raw == null || raw === '') return null;
+    if (typeof raw === 'string') {
+      const s = raw.trim();
+      return s ? s : null;
+    }
+    if (Array.isArray(raw)) {
+      const rows = raw.map(function (item) {
+        if (item == null || item === '') return null;
+        if (typeof item === 'string') return { pronoun: '', form: item.trim() };
+        if (typeof item === 'object') {
+          const pronoun = asString(item.pronoun || item.person || item.label || '').trim();
+          const form = asString(item.form || item.fr || item.value || '').trim();
+          if (!pronoun && !form) return null;
+          return { pronoun: pronoun, form: form };
+        }
+        return null;
+      }).filter(Boolean);
+      return rows.length ? rows : null;
+    }
+    if (typeof raw === 'object') {
+      const rows = Object.keys(raw).map(function (k) {
+        const form = asString(raw[k]).trim();
+        if (!form) return null;
+        return { pronoun: asString(k).trim(), form: form };
+      }).filter(Boolean);
+      return rows.length ? rows : null;
+    }
+    return null;
   }
 
   /* ---------------- strings / answers ---------------- */
@@ -554,8 +677,17 @@
 
   function normalizeWeek(raw) {
     if (!raw || typeof raw !== 'object') throw new Error('Week content must be an object');
-    const weekId = asString(raw.week_id).trim();
+    let weekId = asString(raw.week_id).trim();
     if (!weekId) throw new Error('Missing week_id');
+    const padded = normaliseWeekId(weekId);
+    if (padded) weekId = padded;
+    else if (!/^sample/i.test(weekId)) {
+      const loose = weekId.match(/^(\d{4})-[Ww](\d{1,2})$/);
+      if (loose && Number(loose[2]) === 53) {
+        throw new Error(loose[1] + ' has no week 53');
+      }
+      throw new Error('week_id must be in YYYY-Www form (e.g. 2027-W01)');
+    }
     const week = { week_id: weekId, verb: null, vocab: [] };
     if (raw.verb && typeof raw.verb === 'object') {
       week.verb = {
@@ -573,6 +705,7 @@
           tense: key || asString(t.tense).trim() || null,
           day: Number.isFinite(day) ? day : null,
           rule_note: t.rule_note == null ? '' : asString(t.rule_note),
+          conjugation: normalizeConjugation(t.conjugation || t.conjugations || t.table || t.forms),
           phrases: phrases.map(function (p) {
             if (!p || typeof p !== 'object') return null;
             return {
@@ -810,7 +943,7 @@
   }
 
   function lastStoredVerb(state) {
-    const ids = Object.keys((state.content && state.content.weeks) || {}).sort();
+    const ids = Object.keys((state.content && state.content.weeks) || {}).sort(compareWeekIds);
     for (let i = ids.length - 1; i >= 0; i--) {
       const w = state.content.weeks[ids[i]];
       if (w && w.verb && w.verb.infinitive) return w.verb;
@@ -849,9 +982,17 @@
 
   function weeksNotYetImported(state, indexJson) {
     const weeks = (indexJson && indexJson.weeks) || [];
+    const imported = {};
+    Object.keys((state.content && state.content.weeks) || {}).forEach(function (id) {
+      imported[id] = true;
+      const n = normaliseWeekId(id);
+      if (n) imported[n] = true;
+    });
     return weeks.filter(function (w) {
       const id = w.week_id || w.weekId;
-      return id && !state.content.weeks[id];
+      if (!id) return false;
+      const n = normaliseWeekId(id) || id;
+      return !imported[n] && !imported[id];
     });
   }
 
@@ -1036,7 +1177,10 @@
 
   function listNew(state, today) {
     return Object.keys(state.cards).map(function (id) { return state.cards[id]; })
-      .filter(function (c) { return c && c.pending && !c.introduced && isPrimaryNewType(c.type); })
+      .filter(function (c) {
+        return c && c.pending && !c.introduced && isPrimaryNewType(c.type)
+          && !isFutureWeekId(c.week_id, today);
+      })
       .sort(function (a, b) {
         const aToday = isTodaysTenseCard(a, today) ? 0 : 1;
         const bToday = isTodaysTenseCard(b, today) ? 0 : 1;
@@ -1045,8 +1189,8 @@
         if (p) return p;
         const td = tenseDayNum(a) - tenseDayNum(b);
         if (td) return td;
-        if (a.week_id < b.week_id) return -1;
-        if (a.week_id > b.week_id) return 1;
+        const weeks = compareWeekIds(a.week_id, b.week_id);
+        if (weeks) return weeks;
         return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
       });
   }
@@ -1070,7 +1214,7 @@
         const aCur = a.week_id === currentWeek ? 0 : 1;
         const bCur = b.week_id === currentWeek ? 0 : 1;
         if (aCur !== bCur) return aCur - bCur;
-        if (a.week_id !== b.week_id) return a.week_id > b.week_id ? -1 : 1;
+        if (a.week_id !== b.week_id) return compareWeekIds(b.week_id, a.week_id);
         return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
       });
     return cards.slice(0, 3);
@@ -1093,15 +1237,57 @@
     return { vocab: vocab, phrases: phrases };
   }
 
+  function currentWeekVocabIntroIndex(state, today) {
+    const current = today ? isoWeekId(today) : null;
+    const list = Object.keys(state.cards || {}).map(function (id) { return state.cards[id]; })
+      .filter(function (c) {
+        return c && c.type === 'vocab-en-fr' && current
+          && (normaliseWeekId(c.week_id) || c.week_id) === current;
+      })
+      .sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+    const index = {};
+    list.forEach(function (c, i) { index[c.id] = i; });
+    return index;
+  }
+
+  // Due to be introduced already: current or past weeks, not later days this week
+  // and not future weeks. "Waiting" is these, minus what will be picked today.
+  function isReleasedNewCard(card, state, today, vocabIndex) {
+    if (!card || card.introduced || card.retired) return false;
+    if (!isPrimaryNewType(card.type)) return false;
+    if (isFutureWeekId(card.week_id, today)) return false;
+    const current = isoWeekId(today);
+    const id = normaliseWeekId(card.week_id);
+    if (id && compareWeekIds(id, current) < 0) return true;
+    if (card.type === 'verb-production') {
+      const reached = reachedVerbDay(today, current);
+      return tenseDayNum(card) <= reached;
+    }
+    const newLimit = normaliseNewLimit(state && state.settings && state.settings.newLimit);
+    const reached = reachedVerbDay(today, current);
+    if (newLimit === 0 || reached >= 5) return true;
+    const i = (vocabIndex && vocabIndex[card.id]) || 0;
+    const introDay = 1 + Math.floor(i / newLimit);
+    return introDay <= reached;
+  }
+
   function waitingNewCounts(state, today) {
-    const counts = pendingNewCounts(state);
     const caps = remainingCaps(state, today);
-    const planned = pickNewCards(state, today, caps.news);
-    (planned.news || []).forEach(function (c) {
-      if (c.type === 'vocab-en-fr') counts.vocab = Math.max(0, counts.vocab - 1);
-      if (c.type === 'verb-production') counts.phrases = Math.max(0, counts.phrases - 1);
+    const plannedIds = {};
+    (pickNewCards(state, today, caps.news).news || []).forEach(function (c) {
+      plannedIds[c.id] = true;
     });
-    return counts;
+    const vocabIndex = currentWeekVocabIntroIndex(state, today);
+    let vocab = 0;
+    let phrases = 0;
+    Object.keys(state.cards || {}).forEach(function (id) {
+      const c = state.cards[id];
+      if (!isReleasedNewCard(c, state, today, vocabIndex)) return;
+      if (plannedIds[c.id]) return;
+      if (c.type === 'vocab-en-fr') vocab += 1;
+      else if (c.type === 'verb-production') phrases += 1;
+    });
+    return { vocab: vocab, phrases: phrases };
   }
 
   function formatWaitingNew(counts) {
@@ -1675,7 +1861,7 @@
     if (current && state.content.weeks[current]) return current;
     const real = ids.filter(function (id) { return !state.content.weeks[id]._sample && !/^sample/i.test(id); });
     const pool = real.length ? real : ids;
-    pool.sort();
+    pool.sort(compareWeekIds);
     return pool[pool.length - 1];
   }
 
@@ -1746,6 +1932,83 @@
       phrases: phrases.slice(0, 3),
       isCurrentWeek: today ? id === isoWeekId(today) : false
     };
+  }
+
+  function isSampleWeekId(weekId, week) {
+    if (week && week._sample) return true;
+    return /^sample/i.test(String(weekId || ''));
+  }
+
+  function visibleTensesForWeek(week, today) {
+    if (!week || !week.verb) return [];
+    const reached = reachedVerbDay(today, week.week_id);
+    const tenses = Array.isArray(week.verb.tenses) ? week.verb.tenses : [];
+    const currentId = today ? isoWeekId(today) : null;
+    const dow = (today && week.week_id === currentId) ? weekdayMon1(today) : null;
+    const isWeekend = dow === 6 || dow === 7;
+    const out = [];
+    for (let day = 1; day <= 5; day++) {
+      if (day > reached) continue;
+      const wanted = tenseForWeekday(day);
+      const entry = tenses.find(function (t) { return Number(t.day) === day; })
+        || tenses.find(function (t) { return t.tense === wanted; });
+      if (!entry) continue;
+      const tense = entry.tense || wanted;
+      out.push({
+        day: day,
+        tense: tense,
+        tenseLabel: tenseLabel(tense),
+        tenseTitle: tenseTitle(tense),
+        dayLabel: weekdayShort(day),
+        heading: weekdayShort(day) + ' ' + tenseLabel(tense),
+        archiveHeading: tenseTitle(tense),
+        rule: entry.rule_note || '',
+        conjugation: entry.conjugation || null,
+        phrases: (entry.phrases || []).slice(),
+        isToday: !isWeekend && dow === day
+      });
+    }
+    return out;
+  }
+
+  function listArchiveWeeks(state, today, catalog) {
+    const map = {};
+    function add(id, extra) {
+      const n = normaliseWeekId(id) || id;
+      if (!n || isSampleWeekId(n, (state.content && state.content.weeks || {})[n] || (state.content && state.content.weeks || {})[id])) return;
+      map[n] = Object.assign({}, map[n] || { week_id: n }, extra || {}, { week_id: n });
+    }
+    const listed = (catalog && (catalog.weeks || catalog)) || [];
+    if (Array.isArray(listed)) {
+      listed.forEach(function (entry) {
+        if (!entry) return;
+        const id = entry.week_id || entry.weekId;
+        add(id, { file: entry.file, infinitive: entry.infinitive || entry.verb || '' });
+      });
+    }
+    Object.keys((state.content && state.content.weeks) || {}).forEach(function (id) {
+      const w = state.content.weeks[id];
+      if (!w || isSampleWeekId(id, w)) return;
+      add(id, {
+        infinitive: (w.verb && w.verb.infinitive) || ''
+      });
+    });
+    return Object.keys(map).sort(function (a, b) { return compareWeekIds(b, a); }).map(function (id) {
+      const week = state.content && state.content.weeks && state.content.weeks[id];
+      const infinitive = (week && week.verb && week.verb.infinitive) || map[id].infinitive || '';
+      const reached = reachedVerbDay(today, id);
+      return {
+        week_id: id,
+        file: map[id].file || null,
+        infinitive: infinitive,
+        english: (week && week.verb && week.verb.english) || '',
+        label: archiveWeekLabel(id, infinitive),
+        isCurrent: today ? isoWeekId(today) === id : false,
+        reachedDay: reached,
+        isFuture: reached === 0,
+        hasContent: !!(week && week.verb)
+      };
+    }).filter(function (w) { return !w.isFuture; });
   }
 
 
@@ -2205,6 +2468,11 @@
     addDays: addDays,
     daysBetween: daysBetween,
     isoWeekId: isoWeekId,
+    isoWeeksInYear: isoWeeksInYear,
+    normaliseWeekId: normaliseWeekId,
+    compareWeekIds: compareWeekIds,
+    isFutureWeekId: isFutureWeekId,
+    currentWeekHasVerb: currentWeekHasVerb,
     weekdayMon1: weekdayMon1,
     tenseForWeekday: tenseForWeekday,
     tenseKey: tenseKey,
@@ -2252,6 +2520,13 @@
     dueCount: dueCount,
     newCount: newCount,
     verbOfTheWeek: verbOfTheWeek,
+    tenseTitle: tenseTitle,
+    weekdayShort: weekdayShort,
+    weekNumberLabel: weekNumberLabel,
+    archiveWeekLabel: archiveWeekLabel,
+    reachedVerbDay: reachedVerbDay,
+    visibleTensesForWeek: visibleTensesForWeek,
+    listArchiveWeeks: listArchiveWeeks,
     mostRecentWeekId: mostRecentWeekId,
     historyFor: historyFor,
     markIntroduced: markIntroduced,
