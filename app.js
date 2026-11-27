@@ -7,6 +7,8 @@
   const $ = function (id) { return document.getElementById(id); };
   const params = new URLSearchParams(location.search);
   const TEST = params.get('test') === '1';
+  const BUILD_ID = '20261127-r7';
+  const UPDATE_GUARD_KEY = 'pratique.update.to';
 
   let state = P.emptyState();
   let todayOverride = (TEST && params.get('today')) ? params.get('today') : null;
@@ -1157,6 +1159,7 @@
     $('set-reviews').value = state.settings.reviewLimit;
     $('set-new').value = state.settings.newLimit;
     $('lessons-status').hidden = true;
+    if ($('app-version')) $('app-version').textContent = 'Version ' + BUILD_ID;
   }
 
   function readLimits() {
@@ -1543,11 +1546,91 @@
     unlockAudio();
   });
 
+  function versionUrl() {
+    return 'version.json?t=' + Date.now();
+  }
+
+  function parseBuildId(data) {
+    if (!data || typeof data !== 'object') return null;
+    const id = String(data.build || data.version || '').trim();
+    return id || null;
+  }
+
+  function buildUpdateUrl(newBuild) {
+    const url = new URL(location.href);
+    url.searchParams.set('v', newBuild);
+    return url.pathname + url.search + url.hash;
+  }
+
+  function alreadyAppliedUpdate(newBuild) {
+    try { return sessionStorage.getItem(UPDATE_GUARD_KEY) === newBuild; }
+    catch (e) { return false; }
+  }
+
+  function markUpdateApplied(newBuild) {
+    try { sessionStorage.setItem(UPDATE_GUARD_KEY, newBuild); }
+    catch (e) { /* ignore — never touch progress keys */ }
+  }
+
+  function applyAppUpdate(newBuild, opts) {
+    opts = opts || {};
+    if (!newBuild || newBuild === BUILD_ID) return { ok: true, updated: false };
+    if (!opts.force && alreadyAppliedUpdate(newBuild)) {
+      return { ok: true, updated: false, skipped: true };
+    }
+    markUpdateApplied(newBuild);
+    const href = buildUpdateUrl(newBuild);
+    if (typeof window.__pratiqueReload === 'function') {
+      window.__pratiqueReload(href);
+    } else {
+      location.replace(href);
+    }
+    return { ok: true, updated: true, href: href };
+  }
+
+  function checkForAppUpdate(opts) {
+    opts = opts || {};
+    return fetch(versionUrl(), { cache: 'no-store' }).then(function (res) {
+      if (!res.ok) throw new Error('Could not fetch version');
+      return res.json();
+    }).then(function (data) {
+      const remote = parseBuildId(data);
+      if (!remote) throw new Error('Invalid version');
+      const result = applyAppUpdate(remote, opts);
+      if (opts.manual && !result.updated) toast("You're up to date.");
+      return result;
+    }).catch(function (err) {
+      if (opts.manual) toast("Couldn't check just now.");
+      return { ok: false, updated: false };
+    });
+  }
+
+  let updateCheckTimer = null;
+  function scheduleUpdateCheck() {
+    clearTimeout(updateCheckTimer);
+    updateCheckTimer = setTimeout(function () { checkForAppUpdate(); }, 80);
+  }
+
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') syncToday();
+    if (document.visibilityState === 'visible') {
+      syncToday();
+      scheduleUpdateCheck();
+    }
   });
-  window.addEventListener('pageshow', function () { syncToday(); });
-  window.addEventListener('focus', function () { syncToday(); });
+  window.addEventListener('pageshow', function () {
+    syncToday();
+    scheduleUpdateCheck();
+  });
+  window.addEventListener('focus', function () {
+    syncToday();
+    scheduleUpdateCheck();
+  });
+  if ($('btn-check-updates')) {
+    $('btn-check-updates').addEventListener('click', function () {
+      unlockAudio();
+      checkForAppUpdate({ manual: true, force: true });
+    });
+  }
 
   /* ---------------- boot ---------------- */
 
@@ -1587,6 +1670,9 @@
       },
       syncToday: syncToday,
       continueArmed: function () { return continueArmed; },
+      BUILD: BUILD_ID,
+      checkForAppUpdate: checkForAppUpdate,
+      buildUpdateUrl: buildUpdateUrl,
       reset: function () {
         state = P.emptyState();
         session = null;
@@ -1608,6 +1694,7 @@
         show('home', { fromPop: true });
         try { history.replaceState({ view: 'home', weekId: null }, '', pathFor('home')); } catch (e) { /* ignore */ }
       }
+      scheduleUpdateCheck();
     } catch (e) {
       showRecovery(e);
     }

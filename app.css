@@ -681,3 +681,9 @@ input:focus, textarea:focus {
   line-height: 1.45;
   color: var(--ink-2);
 }
+
+#app-version {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+#btn-check-updates { width: 100%; }
