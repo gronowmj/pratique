@@ -15,12 +15,12 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="pratique-build" content="20261127-r7">
+<meta name="pratique-build" content="20261129-r12">
 <title>Pratique – French practice</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="app.css?v=20261127-r7">
+<link rel="stylesheet" href="app.css?v=20261129-r12">
 </head>
 <body>
 <div id="app">
@@ -42,28 +42,22 @@
     <p class="verb-line" id="home-verb"></p>
     <div class="stats-row">
       <div class="stat-card">
-        <div class="stat-value" id="due-count">0</div>
-        <div class="stat-label">due today</div>
-        <div class="stat-sub" id="new-count">0 new</div>
+        <div class="stat-value" id="today-score">—</div>
+        <div class="stat-label">today</div>
+        <div class="stat-sub" id="today-score-sub">10 questions</div>
       </div>
-      <div class="stat-card streak">
-        <div class="stat-value" id="streak-count">0</div>
-        <div class="stat-label" id="streak-label">day streak</div>
-        <div class="stat-sub" id="skip-note"></div>
+      <div class="stat-card week-score-card">
+        <div class="stat-value" id="week-score">—</div>
+        <div class="stat-label">this week</div>
+        <div class="stat-sub" id="week-score-sub"></div>
       </div>
     </div>
-    <p class="mastered-line" id="mastered-line">Mastered: 0</p>
-    <p class="waiting-line" id="waiting-line" hidden></p>
+    <p class="score-breakdown" id="week-breakdown"></p>
     <button type="button" class="btn primary big" id="btn-start">Start</button>
+    <button type="button" class="btn secondary big" id="btn-week-review" hidden>Week review</button>
     <div class="home-actions">
       <button type="button" class="btn secondary" id="btn-verb">Verb of the week</button>
       <button type="button" class="btn secondary" id="btn-archive">Verb archive</button>
-      <div class="btn-row practice-row">
-        <button type="button" class="btn secondary" id="btn-home-speak">Say it</button>
-        <button type="button" class="btn secondary" id="btn-home-dictation">Listen and type</button>
-      </div>
-      <button type="button" class="btn ghost" id="btn-revise-mastered" hidden>Revise mastered</button>
-      <button type="button" class="btn ghost" id="btn-skip">Skip today</button>
     </div>
     <div id="empty-panel" class="empty-panel" hidden>
       <p>No lessons on this device yet.</p>
@@ -85,13 +79,7 @@
       <div class="conjugation" id="verb-conjugation" hidden></div>
       <ul class="phrases" id="verb-phrases"></ul>
     </div>
-    <div id="verb-actions">
-      <button type="button" class="btn primary" id="btn-verb-practise">Practise these</button>
-      <div class="btn-row practice-row">
-        <button type="button" class="btn secondary" id="btn-verb-speak">Say these</button>
-        <button type="button" class="btn secondary" id="btn-verb-dictation">Listen and type</button>
-      </div>
-    </div>
+    <div id="verb-actions" hidden></div>
     <section id="verb-earlier" hidden>
       <h3 class="section-heading" id="verb-earlier-heading">Earlier this week</h3>
       <div id="verb-earlier-list"></div>
@@ -110,6 +98,7 @@
     <p class="kicker" id="archive-week-kicker">Verb archive</p>
     <h2 class="verb-title" id="archive-week-title"></h2>
     <p class="verb-english" id="archive-week-english"></p>
+    <p class="archive-score" id="archive-week-score" hidden></p>
     <div id="archive-week-days"></div>
     <p class="hint" id="archive-week-empty" hidden>Couldn't load this week.</p>
   </main>
@@ -155,29 +144,19 @@
   <main id="view-done" class="view" hidden>
     <h2 class="done-title" id="done-title">That’s all for now</h2>
     <p class="done-summary" id="done-summary"></p>
-    <p class="done-streak" id="done-streak"></p>
-    <p class="done-streak" id="done-mastered"></p>
+    <p class="done-streak" id="done-week-score"></p>
+    <p class="score-breakdown" id="done-breakdown"></p>
     <section id="amelie-section" hidden>
-      <h3>Bring to Amélie</h3>
-      <p class="hint">Cards you missed today. Worth a look in your next lesson.</p>
+      <h3>To review at the end of the week</h3>
+      <p class="hint">Questions you missed today. They will come back in the week review, not tomorrow.</p>
       <ul class="missed" id="missed-list"></ul>
     </section>
+    <button type="button" class="btn secondary" id="btn-done-review" hidden>Week review</button>
     <button type="button" class="btn primary" id="btn-done-home">Back to Home</button>
   </main>
 
   <main id="view-settings" class="view" hidden>
     <h2>Settings</h2>
-
-    <section class="block">
-      <h3>Daily limits</h3>
-      <p class="hint">These are the only two caps. Reviews first; leftover due cards wait until tomorrow.</p>
-      <label class="field">Reviews a day
-        <input type="number" id="set-reviews" min="1" max="80" inputmode="numeric">
-      </label>
-      <label class="field">New cards a day
-        <input type="number" id="set-new" min="0" max="20" inputmode="numeric">
-      </label>
-    </section>
 
     <section class="block">
       <h3>Lessons</h3>
@@ -211,7 +190,7 @@
 
     <section class="block">
       <h3>App</h3>
-      <p class="hint" id="app-version">Version 20261127-r7</p>
+      <p class="hint" id="app-version">Version 20261129-r12</p>
       <button type="button" class="btn secondary" id="btn-check-updates">Check for updates</button>
     </section>
 
@@ -237,7 +216,7 @@
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="engine.js?v=20261127-r7"></script>
-<script src="app.js?v=20261127-r7"></script>
+<script src="engine.js?v=20261129-r12"></script>
+<script src="app.js?v=20261129-r12"></script>
 </body>
 </html>

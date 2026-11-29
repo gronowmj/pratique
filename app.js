@@ -7,7 +7,7 @@
   const $ = function (id) { return document.getElementById(id); };
   const params = new URLSearchParams(location.search);
   const TEST = params.get('test') === '1';
-  const BUILD_ID = '20261127-r7';
+  const BUILD_ID = '20261129-r12';
   const UPDATE_GUARD_KEY = 'pratique.update.to';
 
   let state = P.emptyState();
@@ -117,7 +117,9 @@
 
   function describeState(s) {
     const sum = P.summariseState(s);
-    return sum.cards + ' card' + (sum.cards === 1 ? '' : 's') + ', streak ' + sum.streak;
+    let text = sum.cards + ' card' + (sum.cards === 1 ? '' : 's') + ', streak ' + sum.streak;
+    if (sum.practiceWeeks) text += ', scores for ' + sum.practiceWeeks + ' week' + (sum.practiceWeeks === 1 ? '' : 's');
+    return text;
   }
 
   function formatDateTime(ms) {
@@ -261,7 +263,10 @@
       type: 'Type the answer',
       dictation: 'Listen and type',
       speak: 'Say it, then compare',
-      gap: 'Fill the gap'
+      gap: 'Fill the gap',
+      conjugation: 'Conjugate the verb',
+      sentence: 'Type the French',
+      translate: 'Type the English'
     }[mode] || mode;
   }
 
@@ -516,80 +521,118 @@
     applyHistoryState(e.state || parseRoute());
   });
 
+  function weekHasLessons() {
+    return !!(state.content && state.content.weeks && Object.keys(state.content.weeks).length);
+  }
+
+  function formatBreakdownLine(weekId) {
+    const parts = P.formatDayBreakdown(state, weekId).map(function (d) {
+      if (!d.started) return d.label + ' —';
+      return d.label + ' ' + d.correct + '/' + (d.completed ? 10 : d.asked);
+    });
+    return parts.join(' · ');
+  }
+
+  function fillBreakdown(el, weekId) {
+    if (!el) return;
+    if (!weekId) { el.textContent = ''; return; }
+    el.innerHTML = P.formatDayBreakdown(state, weekId).map(function (d) {
+      let score = '—';
+      if (d.unfinished) score = d.correct + '/' + d.asked + ' unfinished';
+      else if (d.started) score = d.correct + '/' + (d.completed ? 10 : d.asked);
+      return '<span>' + escapeHtml(d.label + ' ' + score) + '</span>';
+    }).join('');
+  }
+
   function renderHome() {
     syncToday();
-    P.autoCompleteIfClear(state, today);
     $('home-date').textContent = formatDate(today);
     const verb = P.verbOfTheWeek(state, today);
     const hasThisWeek = P.currentWeekHasVerb(state, today);
     if (hasThisWeek && verb) {
       $('home-verb').innerHTML = 'This week: <em>' + escapeHtml(verb.infinitive) + '</em> · ' + escapeHtml(verb.tenseLabel);
-    } else if (cardCount() || verb) {
+    } else if (weekHasLessons() || verb) {
       $('home-verb').textContent = 'No new verb this week yet. You can revise earlier weeks in the Verb archive.';
     } else {
       $('home-verb').textContent = 'Lessons will appear here once they are imported.';
     }
-    const due = P.dueCount(state, today);
-    const caps = P.remainingCaps(state, today);
-    const availableNew = P.plannedNewCount(state, today);
-    const availableDue = P.plannedReviewCount(state, today);
-    $('due-count').textContent = String(due);
-    $('new-count').textContent = availableNew + ' new';
-    const streak = P.currentStreak(state, today);
-    $('streak-count').textContent = String(streak);
-    $('streak-label').textContent = streak === 0 ? 'no streak yet' : (streak === 1 ? 'day streak' : 'day streak');
-    $('skip-note').textContent = P.canSkip(state, today) ? 'One free skip this week' : 'Skip already used this week';
-    const empty = cardCount() === 0;
-    const mastered = P.masteredCount(state);
-    if ($('mastered-line')) {
-      $('mastered-line').hidden = empty;
-      $('mastered-line').textContent = 'Mastered: ' + mastered;
+
+    const weekId = P.isoWeekId(today);
+    const todayRec = P.dayScore(state, today);
+    const weekRec = P.weekScore(state, weekId);
+    const inDaily = state.session && !state.session.finished && state.session.kind === 'daily' && state.session.today === today;
+    const inReview = state.session && !state.session.finished && state.session.kind === 'week-review' && state.session.today === today;
+
+    if ($('today-score')) {
+      if (todayRec && (todayRec.completed || todayRec.asked)) {
+        $('today-score').textContent = todayRec.correct + '/' + (todayRec.completed ? 10 : todayRec.asked);
+        $('today-score-sub').textContent = todayRec.completed ? 'done' : 'unfinished · ' + todayRec.asked + ' of 10';
+      } else if (inDaily) {
+        $('today-score').textContent = (state.session.correct || 0) + '/' + (state.session.asked || 0);
+        $('today-score-sub').textContent = 'in progress';
+      } else {
+        $('today-score').textContent = '–/10';
+        $('today-score-sub').textContent = 'not started';
+      }
     }
-    if ($('btn-revise-mastered')) {
-      $('btn-revise-mastered').hidden = empty || mastered === 0;
-      $('btn-revise-mastered').disabled = mastered === 0;
+    if ($('week-score')) {
+      $('week-score').textContent = weekRec.hasData ? (weekRec.correct + '/' + weekRec.asked) : '–/–';
+      let sub = weekRec.hasData
+        ? 'running total'
+        : (weekRec.unfinished ? 'no finished days yet' : 'starts today');
+      if (weekRec.review && (weekRec.review.asked || (weekRec.review.latest && weekRec.review.latest.asked))) {
+        const reviewText = P.formatReviewScore(weekRec.review);
+        if (reviewText) sub += ' · review ' + reviewText;
+      }
+      $('week-score-sub').textContent = sub;
     }
-    if ($('waiting-line')) {
-      const waiting = P.waitingNewCounts(state, today);
-      const waitingText = P.formatWaitingNew(waiting);
-      $('waiting-line').hidden = empty || !waitingText;
-      $('waiting-line').textContent = waitingText;
+    if ($('week-breakdown')) {
+      if (!hasThisWeek) $('week-breakdown').textContent = '';
+      else fillBreakdown($('week-breakdown'), weekId);
     }
+
+    const empty = !weekHasLessons();
     $('empty-panel').hidden = !empty;
-    $('btn-start').disabled = empty || (availableDue + availableNew === 0);
-    $('btn-start').textContent = (state.session && !state.session.finished && state.session.today === today)
-      ? 'Continue'
-      : (availableDue + availableNew === 0 && !empty ? 'You’re up to date' : 'Start');
+
+    const alreadyDone = !!(todayRec && todayRec.completed);
+    $('btn-start').disabled = empty || !hasThisWeek || (alreadyDone && !inDaily);
+    if (inDaily) $('btn-start').textContent = 'Continue';
+    else if (alreadyDone) $('btn-start').textContent = 'Done for today';
+    else $('btn-start').textContent = 'Start';
+
+    if ($('btn-week-review')) {
+      const pending = P.listPendingReviews(state, today);
+      const reviewOpen = pending.length > 0 || inReview;
+      $('btn-week-review').hidden = !reviewOpen;
+      $('btn-week-review').disabled = !reviewOpen;
+      if (inReview) {
+        const weekLabel = P.weekNumberLabel((state.session && state.session.week_id) || (pending[0] && pending[0].week_id) || '');
+        $('btn-week-review').textContent = weekLabel ? ('Continue ' + weekLabel + ' review') : 'Continue week review';
+      } else if (pending[0]) {
+        $('btn-week-review').textContent = P.weekNumberLabel(pending[0].week_id) + ' review';
+      } else {
+        $('btn-week-review').textContent = 'Week review';
+      }
+    }
+
     const archiveWeeks = P.listArchiveWeeks(state, today, catalog);
     $('btn-verb').disabled = !verb && archiveWeeks.length === 0;
     if ($('btn-archive')) {
       $('btn-archive').disabled = archiveWeeks.length === 0 && !verb;
       $('btn-archive').hidden = false;
     }
-    const practiceHome = P.listPracticeItems(state, today, { scope: 'home' });
-    if ($('btn-home-speak')) $('btn-home-speak').disabled = empty || practiceHome.length === 0;
-    if ($('btn-home-dictation')) $('btn-home-dictation').disabled = empty || practiceHome.length === 0;
-    if ($('btn-home-speak')) {
-      $('btn-home-speak').hidden = empty;
-      if ($('btn-home-speak').parentElement && $('btn-home-speak').parentElement.classList.contains('practice-row')) {
-        $('btn-home-speak').parentElement.hidden = empty;
-      }
+
+    const streak = P.currentStreak(state, today);
+    let note = 'Each day is 10 questions on this week’s verb and today’s tense. Missed questions come back at the end of the week, not tomorrow.';
+    if (P.needsWeekReview(state, today) && alreadyDone) {
+      note = 'That’s today’s ten. You can still do the week review of questions you missed.';
+    } else if (P.needsWeekReview(state, today) && P.listPendingReviews(state, today).some(function (p) { return !p.current; })) {
+      note = 'A week review from an earlier week is waiting. Missed questions don’t go into today’s ten.';
+    } else if (alreadyDone) {
+      note = 'That’s today’s ten. Progress is saved on this device. Export a backup from Settings.';
     }
-    if ($('btn-home-dictation')) $('btn-home-dictation').hidden = empty;
-    $('btn-skip').disabled = empty || !P.canSkip(state, today) || !!(state.history[today] && state.history[today].completed);
-    $('btn-skip').hidden = empty;
-    if (state.history[today] && state.history[today].skipped) {
-      $('home-note').textContent = 'You skipped today. Your streak is safe until tomorrow.';
-    } else if (!empty && P.newVocabPaused(state, today)) {
-      const cap = P.normaliseReviewLimit(state.settings.reviewLimit);
-      $('home-note').textContent = 'Catching up first: new words and phrases wait until ' + cap + ' or fewer cards are overdue.';
-    } else if (!empty && availableDue + availableNew === 0) {
-      $('home-note').textContent = 'Nothing more due today. Progress is saved on this device.';
-    } else if (due > availableDue) {
-      $('home-note').textContent = (due - availableDue) + ' due card' + (due - availableDue === 1 ? '' : 's') + ' will wait until tomorrow.';
-    } else {
-      $('home-note').textContent = 'Progress is saved on this device. Export a backup from Settings.';
-    }
+    if (streak) note += ' Streak: ' + streak + ' day' + (streak === 1 ? '' : 's') + '.';
+    $('home-note').textContent = note;
   }
 
   function escapeHtml(s) {
@@ -805,11 +848,21 @@
         meta.className = 'meta';
         meta.textContent = "Couldn't load";
         btn.appendChild(meta);
-      } else if (w.isCurrent) {
+      } else {
+        const score = P.weekScore(state, w.week_id);
         const meta = document.createElement('span');
         meta.className = 'meta';
-        meta.textContent = 'This week';
-        btn.appendChild(meta);
+        if (score.hasData) {
+          let text = score.correct + '/' + score.asked;
+          if (w.isCurrent) text = 'This week · ' + text;
+          if (score.review && (score.review.asked || (score.review.latest && score.review.latest.asked))) text += ' · review ' + P.formatReviewScore(score.review);
+          meta.textContent = text;
+        } else if (w.isCurrent) {
+          meta.textContent = 'This week';
+        } else {
+          meta.textContent = '';
+        }
+        if (meta.textContent) btn.appendChild(meta);
       }
       btn.addEventListener('click', function () {
         unlockAudio();
@@ -834,6 +887,21 @@
       || (listed && listed.infinitive)
       || P.weekNumberLabel(id);
     $('archive-week-english').textContent = (week && week.verb && week.verb.english) || '';
+    if ($('archive-week-score')) {
+      const score = P.weekScore(state, id);
+      if (score.hasData) {
+        let text = 'Score: ' + score.correct + '/' + score.asked;
+        const parts = P.formatDayBreakdown(state, id).filter(function (d) { return d.started; })
+          .map(function (d) { return d.label + ' ' + d.correct + '/' + (d.completed ? 10 : d.asked); });
+        if (parts.length) text += ' · ' + parts.join(' · ');
+        if (score.review && (score.review.asked || (score.review.latest && score.review.latest.asked))) text += '. Week review: ' + P.formatReviewScore(score.review) + '.';
+        $('archive-week-score').textContent = text;
+        $('archive-week-score').hidden = false;
+      } else {
+        $('archive-week-score').textContent = '';
+        $('archive-week-score').hidden = true;
+      }
+    }
     const mount = $('archive-week-days');
     mount.innerHTML = '';
     const days = week ? P.visibleTensesForWeek(week, today) : [];
@@ -871,18 +939,46 @@
   function startOrContinue() {
     syncToday();
     unlockAudio();
-    if (state.session && !state.session.finished && state.session.today === today && state.session.queue && state.session.queue.length) {
-      session = state.session;
-    } else {
-      session = P.buildSession(state, today);
-      state.session = session;
-      save();
+    if (state.session && P.isPracticeSession(state.session) && state.session.kind === 'week-review'
+        && !state.session.finished && state.session.today === today) {
+      // Leave an open week-review alone; Start is for the daily ten.
     }
-    if (!session.queue.length) {
-      toast('Nothing due just now.');
-      goHome();
+    const result = P.startDailySession(state, today);
+    if (!result.ok) {
+      if (result.alreadyDone) {
+        toast('You’ve already done today’s ten.');
+        goHome();
+        return;
+      }
+      toast(result.error || 'No practice for today.');
       return;
     }
+    session = result.session;
+    state.session = session;
+    current = null;
+    save();
+    showCard();
+    show('review');
+  }
+
+  function startWeekReview() {
+    syncToday();
+    unlockAudio();
+    const pending = P.listPendingReviews(state, today);
+    const result = P.startWeekReviewSession(state, today, { weekId: pending[0] && pending[0].week_id });
+    if (!result.ok) {
+      if (result.empty || result.alreadyDone) {
+        toast('Nothing to review — you got this week’s questions right.');
+        goHome();
+        return;
+      }
+      toast(result.error || 'Week review is not available yet.');
+      return;
+    }
+    session = result.session;
+    state.session = session;
+    current = null;
+    save();
     showCard();
     show('review');
   }
@@ -893,12 +989,15 @@
       finishSession();
       return;
     }
-    const card = (session.practiceCards && session.practiceCards[id]) || state.cards[id];
+    const card = (session.practiceCards && session.practiceCards[id])
+      || (session.items && session.items[id])
+      || state.cards[id];
     if (!card) { finishSession(); return; }
     refreshVoice();
     let mode = (card.type === 'verb-gap' || card.type === 'vocab-gap')
       ? 'type'
       : P.pickMode(card, state.settings, session.index, { hasFrenchVoice: audio.hasFrenchVoice === true });
+    if (P.isPracticeSession(session)) mode = 'type';
     if (mode === 'dictation' && audio.hasFrenchVoice !== true && !card.audio_url) {
       mode = 'type';
       toast('No French voice on this device — type this one instead.');
@@ -914,7 +1013,14 @@
     if ($('btn-check')) $('btn-check').hidden = false;
     if ($('btn-reveal')) $('btn-reveal').hidden = false;
     $('review-pos').textContent = (session.index + 1) + ' of ' + session.queue.length;
-    const label = (card.type === 'verb-gap' || card.type === 'vocab-gap') ? 'gap' : mode;
+    let label = (card.type === 'verb-gap' || card.type === 'vocab-gap') ? 'gap' : mode;
+    if (P.isPracticeSession(session)) {
+      if (card.type === 'verb-gap' || card.type === 'vocab-gap') label = 'gap';
+      else if (card.type === 'conjugation') label = 'conjugation';
+      else if (card.type === 'sentence') label = 'sentence';
+      else if (card.type === 'translate') label = 'translate';
+      else label = 'type';
+    }
     $('review-mode').textContent = modeLabel(label);
 
     const isDictation = mode === 'dictation';
@@ -966,7 +1072,7 @@
         toast('Type an answer, or tap Reveal.');
         return;
       }
-      auto = P.checkCard(card, given);
+      auto = P.isPracticeSession(session) ? P.checkPracticeQuestion(card, given) : P.checkCard(card, given);
     }
     current.judged = true;
     current.revealed = !!revealed;
@@ -1064,7 +1170,7 @@
     if (!current) return;
     disarmContinue();
     unlockAudio();
-    if (session && session.practice) {
+    if (session && session.practice && !P.isPracticeSession(session)) {
       P.applyPracticeResult(session, current.card.id, correct);
       P.advance(session);
       current = null;
@@ -1074,6 +1180,25 @@
     }
     const oldDay = session && session.today;
     const rolled = syncToday({ keepSession: true }) || (oldDay && oldDay !== today);
+    if (session && P.isPracticeSession(session)) {
+      if (rolled && oldDay && oldDay !== today) {
+        P.abandonPracticeSession(state, session);
+        session = null;
+        current = null;
+        save();
+        toast("It's a new day. Yesterday’s practice was saved as you left it.");
+        goHome();
+        return;
+      }
+      P.recordPracticeAnswer(state, session, current.card.id, correct);
+      P.advance(session);
+      state.session = session;
+      current = null;
+      save();
+      if (session.finished || !P.currentItem(session)) finishSession();
+      else showCard();
+      return;
+    }
     P.applyResult(state, session, current.card.id, correct, today);
     if (rolled) {
       if (oldDay && oldDay !== today && P.dayHasAnswers(state, oldDay)) {
@@ -1103,7 +1228,10 @@
   function finishSession() {
     if (session) {
       session.finished = true;
-      if (!session.practice) {
+      if (P.isPracticeSession(session)) {
+        P.finalisePracticeSession(state, session);
+        save();
+      } else if (!session.practice) {
         P.completeDay(state, today, false);
         state.session = null;
         save();
@@ -1114,62 +1242,79 @@
   }
 
   function renderDone() {
-    const sum = P.sessionSummary(session);
-    const isPractice = !!(session && session.practice);
-    $('done-title').textContent = isPractice ? 'Practice finished' : 'That’s all for now';
-    let summary;
-    if (!sum.cards) {
-      summary = 'You practised 0 cards.';
+    const isDaily = session && session.kind === 'daily';
+    const isReview = session && session.kind === 'week-review';
+    const asked = session ? (session.asked || (session.queue && session.queue.length) || 0) : 0;
+    const correct = session ? (session.correct || 0) : 0;
+    const weekId = (session && session.week_id) || P.isoWeekId(today);
+    const weekRec = P.weekScore(state, weekId);
+
+    if (isReview) {
+      $('done-title').textContent = 'Week review done';
+      const reviewText = (weekRec.review && (weekRec.review.asked || (weekRec.review.latest && weekRec.review.latest.asked)))
+        ? P.formatReviewScore(weekRec.review)
+        : (correct + '/' + asked);
+      $('done-summary').textContent = 'Week review: ' + reviewText + '.';
+    } else if (isDaily) {
+      $('done-title').textContent = 'That’s today’s ten';
+      $('done-summary').textContent = 'Today: ' + correct + '/10.';
     } else {
-      summary = 'You practised ' + sum.cards + ' card' + (sum.cards === 1 ? '' : 's');
-      summary += ' · ' + sum.rightFirst + ' right first time';
-      if (sum.missed) summary += ', ' + sum.missed + ' missed';
-      summary += '.';
+      $('done-title').textContent = 'That’s all for now';
+      $('done-summary').textContent = 'Today: ' + correct + '/' + asked + '.';
     }
-    if (isPractice) summary += ' This did not count towards today’s reviews.';
-    $('done-summary').textContent = summary;
-    const streak = P.currentStreak(state, today);
-    $('done-streak').textContent = (!isPractice && streak)
-      ? ('Streak: ' + streak + ' day' + (streak === 1 ? '' : 's'))
-      : (isPractice ? 'Optional practice — your streak and caps are unchanged.' : '');
-    if ($('done-mastered')) {
-      const masteredNow = P.masteredCount(state);
-      $('done-mastered').textContent = masteredNow ? ('Mastered: ' + masteredNow) : '';
+
+    if ($('done-week-score')) {
+      if (weekRec.hasData) {
+        let text = 'This week: ' + weekRec.correct + '/' + weekRec.asked + '.';
+        if (weekRec.review && weekRec.review.asked) {
+          text += ' Week review: ' + P.formatReviewScore(weekRec.review) + '.';
+        }
+        $('done-week-score').textContent = text;
+      } else {
+        $('done-week-score').textContent = '';
+      }
     }
-    const missed = isPractice ? [] : P.frequentlyMissed(state, session, today);
+    if ($('done-breakdown')) {
+      if (weekRec.hasData) fillBreakdown($('done-breakdown'), weekId);
+      else $('done-breakdown').textContent = '';
+    }
+
+    const missed = [];
+    if (isDaily && session && session.results) {
+      Object.keys(session.results).forEach(function (id) {
+        if (session.results[id] && !session.results[id].correct) {
+          const q = (session.items && session.items[id]) || (session.practiceCards && session.practiceCards[id]);
+          if (q) missed.push(q);
+        }
+      });
+    }
     const section = $('amelie-section');
     const list = $('missed-list');
-    list.innerHTML = '';
-    if (!missed.length) {
+    if (list) list.innerHTML = '';
+    if (!section) { /* skip */ }
+    else if (!missed.length || isReview) {
       section.hidden = true;
     } else {
       section.hidden = false;
       missed.forEach(function (m) {
         const li = document.createElement('li');
         li.innerHTML = '<p class="fr"></p><p class="en"></p>';
-        li.querySelector('.fr').textContent = m.fr || '';
-        li.querySelector('.en').textContent = m.en || '';
+        li.querySelector('.fr').textContent = m.fr || m.expected || '';
+        li.querySelector('.en').textContent = m.en || m.prompt || '';
         list.appendChild(li);
       });
+    }
+
+    if ($('btn-done-review')) {
+      const showReview = isDaily && P.needsWeekReview(state, today);
+      $('btn-done-review').hidden = !showReview;
     }
   }
 
   function renderSettings() {
     updateUndoImportButton();
-    $('set-reviews').value = state.settings.reviewLimit;
-    $('set-new').value = state.settings.newLimit;
     $('lessons-status').hidden = true;
     if ($('app-version')) $('app-version').textContent = 'Version ' + BUILD_ID;
-  }
-
-  function readLimits() {
-    const r = parseInt($('set-reviews').value, 10);
-    const n = parseInt($('set-new').value, 10);
-    if (Number.isFinite(r)) state.settings.reviewLimit = P.normaliseReviewLimit(r);
-    state.settings.newLimit = P.normaliseNewLimit(n);
-    if ($('set-reviews')) $('set-reviews').value = state.settings.reviewLimit;
-    if ($('set-new')) $('set-new').value = state.settings.newLimit;
-    save();
   }
 
   /* ---------------- events ---------------- */
@@ -1207,13 +1352,15 @@
     renderArchive();
     show('archive');
   });
-  $('btn-verb-practise').addEventListener('click', startOrContinue);
+  if ($('btn-verb-practise')) $('btn-verb-practise').addEventListener('click', startOrContinue);
+  if ($('btn-week-review')) $('btn-week-review').addEventListener('click', startWeekReview);
+  if ($('btn-done-review')) $('btn-done-review').addEventListener('click', startWeekReview);
   if ($('btn-home-speak')) $('btn-home-speak').addEventListener('click', function () { startPractice('speak', 'home'); });
   if ($('btn-home-dictation')) $('btn-home-dictation').addEventListener('click', function () { startPractice('dictation', 'home'); });
   if ($('btn-verb-speak')) $('btn-verb-speak').addEventListener('click', function () { startPractice('speak', 'verb'); });
   if ($('btn-verb-dictation')) $('btn-verb-dictation').addEventListener('click', function () { startPractice('dictation', 'verb'); });
   if ($('btn-revise-mastered')) $('btn-revise-mastered').addEventListener('click', function () { startPractice('mastered', 'mastered'); });
-  $('btn-skip').addEventListener('click', function () {
+  if ($('btn-skip')) $('btn-skip').addEventListener('click', function () {
     unlockAudio();
     const result = P.skipToday(state, today);
     if (!result.ok) {
@@ -1293,10 +1440,6 @@
     overrideRight();
   });
   $('btn-done-home').addEventListener('click', goHome);
-
-  ['set-reviews', 'set-new'].forEach(function (id) {
-    if ($(id)) $(id).addEventListener('change', readLimits);
-  });
 
   $('btn-check-lessons').addEventListener('click', function () {
     unlockAudio();
@@ -1428,12 +1571,15 @@
   }
 
   function applyProgressImport(raw) {
-    const parsed = P.parseProgress(raw);
+    const parsed = P.parseProgress(raw, state);
     if (!parsed.ok) {
       toast(parsed.error);
       return Promise.resolve(false);
     }
-    const message = 'Replace your current progress (' + describeState(state) + ') with this file (' + describeState(parsed.state) + ')?';
+    let message = 'Replace your current progress (' + describeState(state) + ') with this file (' + describeState(parsed.state) + ')?';
+    if (parsed.keptScores) {
+      message += ' This file has no daily scores, so your current week scores will be kept.';
+    }
     return askConfirm(message, 'Replace progress').then(function (ok) {
       if (!ok) return false;
       backupCurrentState();
