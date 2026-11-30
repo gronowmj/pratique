@@ -1,0 +1,293 @@
+{
+  "week_id": "2026-W49",
+  "verb": {
+    "infinitive": "acheter",
+    "english": "to buy",
+    "tenses": [
+      {
+        "tense": "present",
+        "day": 1,
+        "rule_note": "Acheter takes a grave accent when the next syllable is silent: j'achète, tu achètes, il achète, ils achètent, but nous achetons, vous achetez.",
+        "conjugation": {
+          "je": "achète",
+          "tu": "achètes",
+          "il": "achète",
+          "nous": "achetons",
+          "vous": "achetez",
+          "ils": "achètent"
+        },
+        "phrases": [
+          {
+            "fr": "J'achète de l'ail et des oignons pour le wok.",
+            "en": "I buy garlic and onions for the wok.",
+            "audio_url": null
+          },
+          {
+            "fr": "En hiver, j'achète un forfait à Tignes.",
+            "en": "In winter, I buy a lift pass in Tignes.",
+            "audio_url": null
+          },
+          {
+            "fr": "Mon fils achète souvent du crabe pour le risotto.",
+            "en": "My son often buys crab for the risotto.",
+            "audio_url": null
+          }
+        ]
+      },
+      {
+        "tense": "passe_compose",
+        "day": 2,
+        "rule_note": "The passé composé of acheter uses avoir: j'ai acheté, tu as acheté, il a acheté. The past participle does not change for gender or number here.",
+        "conjugation": {
+          "je": "ai acheté",
+          "tu": "as acheté",
+          "il": "a acheté",
+          "nous": "avons acheté",
+          "vous": "avez acheté",
+          "ils": "ont acheté"
+        },
+        "phrases": [
+          {
+            "fr": "Hier, j'ai acheté du bouillon pour le risotto.",
+            "en": "Yesterday, I bought some stock for the risotto.",
+            "audio_url": null
+          },
+          {
+            "fr": "La semaine dernière, nous avons acheté des skis.",
+            "en": "Last week, we bought some skis.",
+            "audio_url": null
+          },
+          {
+            "fr": "Elle a acheté un forfait pour Tignes.",
+            "en": "She bought a lift pass for Tignes.",
+            "audio_url": null
+          }
+        ]
+      },
+      {
+        "tense": "imparfait",
+        "day": 3,
+        "rule_note": "The imparfait of acheter is j'achetais, with no grave accent. Use it for habits and descriptions in the past.",
+        "conjugation": {
+          "je": "achetais",
+          "tu": "achetais",
+          "il": "achetait",
+          "nous": "achetions",
+          "vous": "achetiez",
+          "ils": "achetaient"
+        },
+        "phrases": [
+          {
+            "fr": "Quand j'étais jeune, j'achetais beaucoup de livres.",
+            "en": "When I was young, I used to buy a lot of books.",
+            "audio_url": null
+          },
+          {
+            "fr": "Avant, nous achetions nos légumes au marché.",
+            "en": "We used to buy our vegetables at the market.",
+            "audio_url": null
+          },
+          {
+            "fr": "L'année dernière, il achetait son forfait en ligne.",
+            "en": "Last year, he used to buy his lift pass online.",
+            "audio_url": null
+          }
+        ]
+      },
+      {
+        "tense": "futur",
+        "day": 4,
+        "rule_note": "The future stem of acheter is achèter-: j'achèterai, tu achèteras, il achètera, nous achèterons, vous achèterez, ils achèteront.",
+        "conjugation": {
+          "je": "achèterai",
+          "tu": "achèteras",
+          "il": "achètera",
+          "nous": "achèterons",
+          "vous": "achèterez",
+          "ils": "achèteront"
+        },
+        "phrases": [
+          {
+            "fr": "Demain, j'achèterai un forfait pour Tignes.",
+            "en": "Tomorrow, I will buy a lift pass for Tignes.",
+            "audio_url": null
+          },
+          {
+            "fr": "Cet hiver, nous achèterons des skis à Tignes.",
+            "en": "This winter, we will buy skis in Tignes.",
+            "audio_url": null
+          },
+          {
+            "fr": "Ce soir, j'achèterai de l'huile d'olive.",
+            "en": "Tonight, I will buy some olive oil.",
+            "audio_url": null
+          }
+        ]
+      },
+      {
+        "tense": "conditionnel",
+        "day": 5,
+        "rule_note": "The conditional of acheter is j'achèterais. After si, use the imparfait, then the conditionnel.",
+        "conjugation": {
+          "je": "achèterais",
+          "tu": "achèterais",
+          "il": "achèterait",
+          "nous": "achèterions",
+          "vous": "achèteriez",
+          "ils": "achèteraient"
+        },
+        "phrases": [
+          {
+            "fr": "Elle achèterait une maison si elle avait assez d'argent.",
+            "en": "She would buy a house if she had enough money.",
+            "audio_url": null
+          },
+          {
+            "fr": "J'achèterais un forfait si je partais à Tignes.",
+            "en": "I would buy a lift pass if I was going to Tignes.",
+            "audio_url": null
+          },
+          {
+            "fr": "Nous achèterions des skis s'il neigeait.",
+            "en": "We would buy skis if it was snowing.",
+            "audio_url": null
+          }
+        ]
+      }
+    ]
+  },
+  "vocab": [
+    {
+      "id": "w49-001",
+      "fr": "hacher",
+      "en": "to chop",
+      "pos": "verb",
+      "gender": null,
+      "example_fr": "J'aime hacher l'oignon et l'ail.",
+      "example_en": "I like to chop the onion and the garlic.",
+      "lesson_date": "2026-11-25",
+      "audio_url": null
+    },
+    {
+      "id": "w49-002",
+      "fr": "haché",
+      "en": "chopped",
+      "pos": "adjective",
+      "gender": null,
+      "example_fr": "J'ai haché les oignons.",
+      "example_en": "I chopped the onions.",
+      "lesson_date": "2026-11-25",
+      "audio_url": null
+    },
+    {
+      "id": "w49-003",
+      "fr": "le bouillon",
+      "en": "stock (cooking: soup stock)",
+      "pos": "noun",
+      "gender": "m",
+      "example_fr": "Je fais le risotto avec du bouillon.",
+      "example_en": "I make the risotto with stock.",
+      "lesson_date": "2026-11-25",
+      "audio_url": null
+    },
+    {
+      "id": "w49-004",
+      "fr": "assez d'argent",
+      "en": "enough money",
+      "pos": "phrase",
+      "gender": null,
+      "example_fr": "Si elle avait assez d'argent, elle achèterait une maison.",
+      "example_en": "If she had enough money, she would buy a house.",
+      "lesson_date": "2026-11-29",
+      "audio_url": null
+    },
+    {
+      "id": "w49-005",
+      "fr": "faire du shopping",
+      "en": "to go shopping",
+      "pos": "phrase",
+      "gender": null,
+      "example_fr": "Le samedi, j'aime faire du shopping.",
+      "example_en": "On Saturdays, I like to go shopping.",
+      "lesson_date": "2026-11-29",
+      "audio_url": null
+    },
+    {
+      "id": "w49-006",
+      "fr": "le forfait",
+      "en": "the lift pass",
+      "pos": "noun",
+      "gender": "m",
+      "example_fr": "J'achète le forfait à Tignes.",
+      "example_en": "I buy the lift pass in Tignes.",
+      "lesson_date": "2026-11-30",
+      "audio_url": null
+    },
+    {
+      "id": "w49-007",
+      "fr": "la location de skis",
+      "en": "ski hire",
+      "pos": "noun",
+      "gender": "f",
+      "example_fr": "Je prends la location de skis à Tignes.",
+      "example_en": "I get ski hire in Tignes.",
+      "lesson_date": "2026-11-30",
+      "audio_url": null
+    },
+    {
+      "id": "w49-008",
+      "fr": "les skis",
+      "en": "skis",
+      "pos": "noun",
+      "gender": "m",
+      "example_fr": "Nous louons les skis à Tignes.",
+      "example_en": "We hire the skis in Tignes.",
+      "lesson_date": "2026-11-30",
+      "audio_url": null
+    },
+    {
+      "id": "w49-009",
+      "fr": "la piste",
+      "en": "the ski run",
+      "pos": "noun",
+      "gender": "f",
+      "example_fr": "Cette piste est plus facile que l'autre.",
+      "example_en": "This ski run is easier than the other one.",
+      "lesson_date": "2026-11-30",
+      "audio_url": null
+    },
+    {
+      "id": "w49-010",
+      "fr": "le télésiège",
+      "en": "the chairlift",
+      "pos": "noun",
+      "gender": "m",
+      "example_fr": "Nous prenons le télésiège jusqu'en haut.",
+      "example_en": "We take the chairlift to the top.",
+      "lesson_date": "2026-11-30",
+      "audio_url": null
+    },
+    {
+      "id": "w49-011",
+      "fr": "l'ail",
+      "en": "garlic",
+      "pos": "noun",
+      "gender": "m",
+      "example_fr": "Je fais sauter de l'ail dans le wok.",
+      "example_en": "I stir-fry some garlic in the wok.",
+      "lesson_date": "2026-11-27",
+      "audio_url": null
+    },
+    {
+      "id": "w49-012",
+      "fr": "la campagne",
+      "en": "the countryside",
+      "pos": "noun",
+      "gender": "f",
+      "example_fr": "Elle achèterait une maison à la campagne.",
+      "example_en": "She would buy a house in the countryside.",
+      "lesson_date": "2026-11-29",
+      "audio_url": null
+    }
+  ]
+}

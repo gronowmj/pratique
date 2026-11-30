@@ -7,7 +7,7 @@
   const $ = function (id) { return document.getElementById(id); };
   const params = new URLSearchParams(location.search);
   const TEST = params.get('test') === '1';
-  const BUILD_ID = '20261129-r12';
+  const BUILD_ID = '20261130-r12';
   const UPDATE_GUARD_KEY = 'pratique.update.to';
 
   let state = P.emptyState();
